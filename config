@@ -8,5 +8,5 @@ custom-shader = shaders/cursor_warp.glsl
 custom-shader = shaders/sonic_boom_cursor.glsl
 # custom-shader = exploring_shaders/following_tutorial.glsl
 # custom-shader = exploring_shaders/test.glsl
-custom-shader = ./thebookofshaders/chapter_3.glsl
+# custom-shader = ./thebookofshaders/chapter_5.glsl
 background = black
