@@ -13,7 +13,7 @@ void apply(out vec4 fragColor, inout vec3 pixel, vec2 fragCoord) {
 }
 
 float plot(vec2 st, float pct) {
-    float smoothness = 0.005;
+    float smoothness = 0.01;
     return smoothstep(pct -smoothness, pct, st.y)
         - smoothstep(pct, pct + smoothness, st.y);
 }
@@ -24,6 +24,7 @@ vec2 normalizeCoord(vec2 fragCoord) {
     
     return st;
 }
+
 
 float blinnWyvillCosineApproximation(float x) {
     return (4.0/9.0) * pow(x, 6.0) - (17.0/9.0) * pow(x, 4) + (22.0/9.0) * pow(x, 2);
@@ -182,9 +183,19 @@ float cubicBezier(float x, vec2 pointA, vec2 pointB) {
     return e * pow(t, 3.0) + f * pow(t, 2.0) + g * t + h;
 }
 
+void sway(inout vec2 rt) {
+    rt.x += cos(rt.y * 10.0 + iTime) * sin(iTime * 0.00005);
+    rt.y += cos(rt.x * 10.0 + iTime) * sin(iTime * 0.00005);
+}
+
+
 void mainImage(out vec4 fragColor, vec2 fragCoord) {
     vec2 st = normalizeCoord(fragCoord);
+    st.x -= 0.5;
+    st.x *= 2.0;
     vec2 cursorSt = normalizeCoord(iCurrentCursor.xy);
+
+    // sway(st);
 
     vec3 green = vec3(0.0, 1.0, 0.0);
     vec3 blue = vec3(0.0, 0.0, 1.0);
@@ -194,19 +205,22 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
 
     vec3 pixel = iBackgroundColor;
 
-    float y1 = cubicBezier(st.x, vec2(0.253, 0.720), vec2(0.750, 0.250));
-    float y2 = cubicBezier(st.x, vec2(0.480, 0.073), vec2(0.750, 0.250));
-    float y3 = cubicBezier(st.x, vec2(0.033, 0.973), vec2(0.250, 0.750));
-    float y4 = cubicBezier(st.x, vec2(0.767, 0.160), vec2(0.250, 0.750));
-    float y5 = cubicBezier(st.x, vec2(0.950, 0.025), vec2(0.050, 0.934));
+    float y1 = 1.0 - pow(max(0.0, abs(st.x) * 2.0 - 1.0), 0.5);
+    float y2 = 1.0 - pow(max(0.0, abs(st.x) * 2.0 - 1.0), 1.0);
+    float y3 = 1.0 - pow(max(0.0, abs(st.x) * 2.0 - 1.0), 1.5);
+    float y4 = 1.0 - pow(max(0.0, abs(st.x) * 2.0 - 1.0), 2.0);
+    float y5 = 1.0 - pow(max(0.0, abs(st.x) * 2.0 - 1.0), 2.5);
+    float y6 = 1.0 - pow(max(0.0, abs(st.x) * 2.0 - 1.0), 3.0);
+    float y7 = 1.0 - pow(max(0.0, abs(st.x) * 2.0 - 1.0), 3.5);
     pixel = mix(pixel, green, plot(st, y1));
-    pixel = mix(pixel, red, plot(st, y2));
-    pixel = mix(pixel, blue, plot(st, y3));
-    pixel = mix(pixel, white, plot(st, y4));
-    pixel = mix(pixel, yellow, plot(st, y5));
-    // pixel = vec3(y4);
+    pixel = mix(pixel, green, plot(st, y2));
+    pixel = mix(pixel, green, plot(st, y3));
+    pixel = mix(pixel, green, plot(st, y4));
+    pixel = mix(pixel, green, plot(st, y5));
+    pixel = mix(pixel, green, plot(st, y6));
+    pixel = mix(pixel, green, plot(st, y7));
 
-
+    // pixel *= 0.85;
 
     apply(fragColor, pixel, fragCoord);
 }
