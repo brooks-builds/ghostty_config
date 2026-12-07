@@ -1,0 +1,180 @@
+#define PI 3.14159265359
+#define TWO_PI 6.28318530718
+
+float plot(float y, float pct) {
+    float smoothness = 0.001;
+    return smoothstep(pct - smoothness, pct, y)
+        - smoothstep(pct, pct + smoothness, y);
+}
+
+void apply(out vec4 fragColor, inout vec3 pixel, vec2 fragCoord) {
+    vec3 originalColor = texture(iChannel0, fragCoord.xy / iResolution.xy).rgb;
+    float threshold = 0.2;
+    float smoothness = 0.2;
+    pixel = mix(pixel, originalColor, smoothstep(threshold - smoothness, threshold + smoothness, length(originalColor)));
+    fragColor = vec4(pixel, 1);
+}
+
+vec2 normalizeCoord(vec2 fragCoord) {
+    vec2 st = fragCoord.xy / iResolution.xy;
+    st.y = abs(1.0 - st.y);
+
+    return st;
+}
+
+vec3 rgb2hsv(vec3 color) {
+    vec4 k = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+    vec4 p = mix(vec4(color.bg, k.wz), vec4(color.gb, k.xy), step(color.b, color.g));
+    vec4 q = mix(vec4(p.xyw, color.r), vec4(color.r, p.yzx), step(p.x, color.r));
+    float d = q.x - min(q.w, q.y);
+    float e = 1.0e-10;
+
+    return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+}
+
+vec3 hsv2rgb(vec3 color) {
+    vec3 rgb = clamp(abs(mod(color.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+    rgb = rgb * rgb * (3.0 - 2.0 * rgb);
+
+    return color.z * mix(vec3(1.0), rgb, color.y);
+}
+
+void sway(inout vec2 rt) {
+    rt.x += cos(rt.y * 10.0 + iTime) * 0.05;
+    rt.y += cos(rt.x * 10.0 + iTime) * 0.05;
+}
+
+float insideRect(vec2 bottomLeft, vec2 topRight, vec2 st) {
+    vec2 bl = step(bottomLeft, st);
+    vec2 tr = step(topRight, 1.0 - st);
+    float pct = bl.x * bl.y * tr.x * tr.y;
+    return pct;
+}
+
+float insideRect2(vec2 position, vec2 size, vec2 st) {
+    vec2 halfSize = size / 2.0;
+    vec2 bottomLeft = position - halfSize;
+    vec2 topRight = position + halfSize;
+
+    vec2 bl = step(bottomLeft, st);
+    vec2 tr = step(st, topRight);
+    return bl.x * bl.y * tr.x * tr.y;
+}
+
+float insideRect3(vec2 position, vec2 size, vec2 st, float smoothness) {
+    vec2 halfSize = size / 2.0;
+    vec2 bottomLeft = position - halfSize;
+    vec2 topRight = position + halfSize;
+
+    vec2 bl = smoothstep(bottomLeft - smoothness,bottomLeft  + smoothness , st);
+    vec2 tr = smoothstep(st - smoothness,st  + smoothness , topRight);
+    return bl.x * bl.y * tr.x * tr.y;
+}
+
+
+void insideRectBorder(vec2 position, vec2 size, float borderWidth, vec2 st, float smoothness, inout vec3 pixel, vec3 color) {
+    vec2 halfSize = size.xy / 2.0;
+    float halfBorderWidth = borderWidth / 2.0;
+
+    vec2 leftPosition = vec2(position.x - halfSize.x + halfBorderWidth, position.y);
+    vec2 rightPosition = vec2(position.x + halfSize.x - halfBorderWidth, position.y);
+    vec2 topPosition = vec2(position.x, position.y + halfSize.y - halfBorderWidth);
+    vec2 bottomPosition = vec2(position.x, position.y - halfSize.y);
+    vec2 leftRightWidth = vec2(borderWidth, size.y);
+    vec2 topBottomWidth = vec2(size.x, borderWidth);
+
+    float leftBorder = insideRect3(leftPosition, leftRightWidth, st, smoothness);
+    float rightBorder = insideRect3(rightPosition, leftRightWidth, st, smoothness);
+    float topBorder = insideRect3(topPosition, topBottomWidth, st, smoothness);
+    float bottomBorder = insideRect3(bottomPosition, topBottomWidth, st, smoothness);
+
+    pixel = mix(
+        pixel,
+        color,
+        leftBorder
+    );
+    pixel = mix(
+        pixel,
+        color,
+        rightBorder
+    );
+    pixel = mix(
+        pixel,
+        color,
+        topBorder
+    );
+    pixel = mix(
+        pixel,
+        color,
+        bottomBorder
+    );
+}
+
+void mainImage(out vec4 fragColor, vec2 fragCoord) {
+    vec2 st = normalizeCoord(fragCoord);
+    // sway(st);
+    vec3 pixel = vec3(0.01);
+    // vec3 pixel = vec3(0.964, 0.942, 0.878);
+
+    pixel = mix(
+        pixel,
+        vec3(0.664, 0.202, 0.183),
+        insideRect3(vec2(0.07, 0.9), vec2(0.15, 0.3), st, 0.0)
+    );
+    pixel = mix(
+        pixel,
+        vec3(0.950, 0.77, 0.305),
+        insideRect3(vec2(1.0 - 0.014, 0.9), vec2(0.07, 0.3), st, 0.0)
+    );
+    pixel = mix(
+        pixel,
+        vec3(0.152, 0.363, 0.590),
+        insideRect3(vec2(1.0 - 0.1, 0.07), vec2(0.2, 0.15), st, 0.0)
+    );
+    float borderWidth = 0.02;
+    float smoothness = 0.001;
+    vec3 borderColor = vec3(0.075, 0.078, 0.096);
+    insideRectBorder(vec2(0.82), vec2(1.8, 0.16), borderWidth, st, smoothness, pixel, borderColor);
+    insideRectBorder(
+        vec2(0.1, 0.9),
+        vec2(0.1, 0.32),
+        borderWidth,
+        st,
+        smoothness,
+        pixel,
+        borderColor);
+    insideRectBorder(
+        vec2(0.5, 0.5),
+        vec2(0.74, 1.2),
+        borderWidth,
+        st,
+        smoothness,
+        pixel,
+        borderColor);
+    insideRectBorder(
+        vec2(0.901, 0.5),
+        vec2(0.1, 1.2),
+        borderWidth,
+        st,
+        smoothness,
+        pixel,
+        borderColor);
+    insideRectBorder(
+        vec2(0.58, 0.0),
+        vec2(0.9, 0.3),
+        borderWidth,
+        st,
+        smoothness,
+        pixel,
+        borderColor);
+    // vec3 pixel = hsv2rgb(vec3(1.0, 1.0, 0.0));
+    // pixel = mix(pixel, hsv2rgb(vec3(0.8, 1.0, 1.0)), insideRect(vec2(0.1, 0.6), vec2(0.6, 0.1), st));
+    // pixel = mix(pixel, hsv2rgb(vec3(1.0)), insideRect2(vec2(0.75), vec2(0.4, 0.1), st));
+    // pixel = mix(pixel, hsv2rgb(vec3(0.5)), insideRect3(vec2(0.75, 0.5), vec2(0.3, 0.2), st, 0.02));
+    // vec3 borderColor = hsv2rgb(vec3(0.25, 1.0, 1.0));
+    // insideRectBorder(vec2(0.5), vec2(0.1), 0.004, st, 0.03, pixel, borderColor);
+    // pixel = mix(outsideColor, insideColor, left);
+    // pixel = mix(outsideColor, insideColor, bottom);
+
+    apply(fragColor, pixel, fragCoord);
+}
