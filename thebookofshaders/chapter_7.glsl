@@ -143,13 +143,14 @@ vec3 polarShapes(vec2 fragCoord) {
     vec2 st = normalizeCoord(fragCoord);
     vec3 background = vec3(1.0, 0.0, 0.0);
     vec3 linePlot = vec3(1.0, 0.0, 1.0);
+    vec3 outline = vec3(1.0, 1.0, 0.8);
     vec3 pixel = background;
 
-    float y = cos(st.x * 3.0);
+    float y = cos(st.x * 3.0 + iTime);
     float y1 = abs(cos(st.x * 3.0));
     float y2 = abs(cos(st.x * 2.5)) * 0.5 + 0.3;
     float y3 = abs(cos(st.x * 12.0) * sin(st.x * 3.0)) * 0.8 + 0.1;
-    float y4 = smoothstep(-0.5, 1.0, cos(st.x * 10.0)) * 0.2 + 0.5;
+    float y4 = smoothstep(-0.5, 1.0, cos(st.x * 10.0 + iTime)) * 0.2 + 0.5;
 
     // pixel = mix(pixel, linePlot, plot(st.y, y));
     // pixel = mix(pixel, linePlot, plot(st.y, y1));
@@ -160,19 +161,19 @@ vec3 polarShapes(vec2 fragCoord) {
     vec2 pos = vec2(1.0, 0.5) - st;
     float r = length(pos) * 2.0;
     float a = atan(pos.y, pos.x);
-    float f1= cos(a * 3.0);
+    float f1= cos(a * 3.0 + iTime) * 0.2;
     float f2= abs(cos(a * 3.0));
-    float f3 = abs(cos(a * 2.5)) * 0.5 + 0.3;
+    float f3 = abs(cos(a * 2.5 + iTime * 0.25)) * 0.1 + 0.07;
     float f4 = abs(cos(a * 12.0) * sin(a * 3.0)) * 0.8 + 0.1;
-    float f5 = smoothstep(-0.5, 1.0, cos(a * 10.0)) * 0.2 + 0.5;
-    // pixel = mix(pixel, linePlot, plot(st.y, r));
-    // pixel = mix(pixel, linePlot, plot(st.y, a));
-    // pixel = mix(pixel, linePlot, plot(st.y, f));
-    // pixel = vec3(1.0 - smoothstep(f1, f1 + 0.02, r));
+    float f5 = smoothstep(-0.5, 1.0, cos(a * 10.0 + iTime)) * 0.2 + 0.5;
+    float f5_1 = smoothstep(-0.5, 1.0, cos(a * 10.0 + iTime)) * 0.19 + 0.49;
+    // pixel = mix(pixel, linePlot, vec3(1.0 - smoothstep(f1, f1 + 0.02, r)));
     // pixel = vec3(1.0 - smoothstep(f2, f2 + 0.02, r));
     // pixel = mix(pixel, linePlot, vec3(1.0 - smoothstep(f3, f3 + 0.02, r)));
     // pixel = mix(pixel, linePlot, vec3(1.0 - smoothstep(f4, f4 + 0.02, r)));
-    pixel = mix(pixel, linePlot, vec3(1.0 - smoothstep(f5, f5 + 0.02, r)));
+    vec3 cogPixel = mix(pixel, outline, vec3(1.0 - smoothstep(f5, f5 + 0.02, r)));
+    pixel = mix(cogPixel, pixel, vec3(1.0 - smoothstep(f5_1, f5_1 + 0.02, r)));
+    pixel = mix(pixel, linePlot, vec3(1.0 - smoothstep(f3, f3 + 0.02, r)));
 
     return hsv2rgb(pixel);
 }
