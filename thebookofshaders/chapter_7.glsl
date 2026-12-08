@@ -2,7 +2,7 @@
 #define TWO_PI 6.28318530718
 
 float plot(float y, float pct) {
-    float smoothness = 0.001;
+    float smoothness = 0.01;
     return smoothstep(pct - smoothness, pct, y)
         - smoothstep(pct, pct + smoothness, y);
 }
@@ -139,6 +139,44 @@ void drawCircle2(vec2 position1, vec2 position2, vec2 st, float radius, inout ve
     pixel = mix(pixel, color,  smoothstep(distance - smoothness, distance + smoothness, radius));
 }
 
+vec3 polarShapes(vec2 fragCoord) {
+    vec2 st = normalizeCoord(fragCoord);
+    vec3 background = vec3(1.0, 0.0, 0.0);
+    vec3 linePlot = vec3(1.0, 0.0, 1.0);
+    vec3 pixel = background;
+
+    float y = cos(st.x * 3.0);
+    float y1 = abs(cos(st.x * 3.0));
+    float y2 = abs(cos(st.x * 2.5)) * 0.5 + 0.3;
+    float y3 = abs(cos(st.x * 12.0) * sin(st.x * 3.0)) * 0.8 + 0.1;
+    float y4 = smoothstep(-0.5, 1.0, cos(st.x * 10.0)) * 0.2 + 0.5;
+
+    // pixel = mix(pixel, linePlot, plot(st.y, y));
+    // pixel = mix(pixel, linePlot, plot(st.y, y1));
+    // pixel = mix(pixel, linePlot, plot(st.y, y2));
+    // pixel = mix(pixel, linePlot, plot(st.y, y3));
+    pixel = mix(pixel, linePlot, plot(st.y, y4));
+
+    vec2 pos = vec2(1.0, 0.5) - st;
+    float r = length(pos) * 2.0;
+    float a = atan(pos.y, pos.x);
+    float f1= cos(a * 3.0);
+    float f2= abs(cos(a * 3.0));
+    float f3 = abs(cos(a * 2.5)) * 0.5 + 0.3;
+    float f4 = abs(cos(a * 12.0) * sin(a * 3.0)) * 0.8 + 0.1;
+    float f5 = smoothstep(-0.5, 1.0, cos(a * 10.0)) * 0.2 + 0.5;
+    // pixel = mix(pixel, linePlot, plot(st.y, r));
+    // pixel = mix(pixel, linePlot, plot(st.y, a));
+    // pixel = mix(pixel, linePlot, plot(st.y, f));
+    // pixel = vec3(1.0 - smoothstep(f1, f1 + 0.02, r));
+    // pixel = vec3(1.0 - smoothstep(f2, f2 + 0.02, r));
+    // pixel = mix(pixel, linePlot, vec3(1.0 - smoothstep(f3, f3 + 0.02, r)));
+    // pixel = mix(pixel, linePlot, vec3(1.0 - smoothstep(f4, f4 + 0.02, r)));
+    pixel = mix(pixel, linePlot, vec3(1.0 - smoothstep(f5, f5 + 0.02, r)));
+
+    return hsv2rgb(pixel);
+}
+
 void mainImage(out vec4 fragColor, vec2 fragCoord) {
     vec2 st = normalizeCoord(fragCoord);    
     // sway(st);
@@ -220,15 +258,16 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     // pixel = mix(outsideColor, insideColor, left);
     // pixel = mix(outsideColor, insideColor, bottom);
 
-    float d = 0.0;
-    vec2 fst = normalizeFullCoord(fragCoord);
-    d = length(abs(fst) - 0.3);
+    // float d = 0.0;
+    // vec2 fst = normalizeFullCoord(fragCoord);
+    // d = length(abs(fst) - 0.3);
     // d = length(min(abs(fst) - 0.3, 0.0));
     // d = length(max(abs(fst) - 0.3, 0.0));
-    pixel = vec3(fract(d * 10.0));
+    // pixel = vec3(fract(d * 10.0));
     // pixel = vec3(
     //     step(0.3, d) * step(d, 0.4));
     // pixel = vec3(smoothstep(0.3, 0.4, d) * smoothstep(0.6, 0.5, d));
 
+    pixel = polarShapes(fragCoord);
     apply(fragColor, pixel, fragCoord);
 }
