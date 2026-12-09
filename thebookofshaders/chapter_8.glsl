@@ -59,17 +59,41 @@ float insideCross(vec2 position, vec2 size, vec2 st, float smoothness) {
     return firstRect + secondRect;
 }
 
+mat2 rotate2d(float angle) {
+    return mat2(cos(angle), -sin(angle),
+                sin(angle), cos(angle));
+}
+
+void rotateSt(mat2 toRotate, vec2 pos, inout vec2 st) {
+    st -= pos;
+    st = toRotate * st;
+    st += pos;
+}
+
 // colors
 
 
 // Section function
 
 vec3 translate(vec2 st, vec3 pixel) {
-    vec2 translateBy = vec2(cos(iTime), sin(iTime));
-    st += translateBy * 0.25;
+    vec2 pos = vec2(cos(iTime), sin(iTime));
+    st += pos * 0.05;
+    rotateSt(rotate2d(sin(iTime * PI) * 0.025), pos, st);
     float cross = insideCross(vec2(0.5), vec2(0.05, 0.01), st, 0.0001);
     vec3 white = vec3(1.0, 0.0, 1.0);
 
+    pixel = mix(pixel, white, cross);
+    return pixel;
+}
+
+vec3 rotations(vec2 st, vec3 pixel) {
+    float angle = sin(iTime * PI);
+    mat2 rotation = rotate2d(angle);
+    vec2 crossPos = vec2(0.5);
+    rotateSt(rotation, crossPos, st);
+    float cross = insideCross(crossPos, vec2(0.05, 0.01), st, 0.0001);
+    vec3 white = vec3(1.0, 0.0, 1.0);
+    pixel = vec3(st.x, st.y, 0.7);
     pixel = mix(pixel, white, cross);
     return pixel;
 }
@@ -79,6 +103,7 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     vec3 pixel = vec3(0.0);
 
     pixel = translate(st, pixel);
+    // pixel = rotations(st, pixel);
 
     apply(fragColor, pixel, fragCoord);
 }
