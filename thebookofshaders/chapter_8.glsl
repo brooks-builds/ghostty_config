@@ -149,34 +149,53 @@ vec3 scale(vec2 st, vec3 pixel) {
     return pixel;
 }
 
-void drawX(inout vec3 pixel, vec2 st) {
+void drawX(inout vec3 pixel, vec2 st, vec2 centerPosition, float size) {
     vec3 color = vec3(0.0, 0.0, 0.5);
 
-    rotateSt(rotate2d(radians(45)), vec2(0.0), st);
-    float pct = insideRect(vec2(0.0), vec2(0.005, 1.0), st, 0.001);
+    rotateSt(rotate2d(radians(45)), centerPosition, st);
+    float pct = insideRect(centerPosition, vec2(0.005, 1.0), st, 0.001);
     pixel = mix(pixel, color, pct);
 
-    rotateSt(rotate2d(radians(-90)), vec2(0.0), st);
-    pct = insideRect(vec2(0.0), vec2(0.005, 1.0), st, 0.001);
+    rotateSt(rotate2d(radians(-90)), centerPosition, st);
+    pct = insideRect(centerPosition, vec2(0.005, size), st, 0.001);
     pixel = mix(pixel, color, pct);
 }
 
-void drawOutsideCircle(vec2 centerPosition, vec2 st, float size, inout vec3 pixel) {
+void drawInsideCircle(vec2 centerPosition, vec2 st, float size, inout vec3 pixel) {
     float smoothness = 0.001;
     float pct = insideShape(centerPosition, 100, st, size, smoothness);
     float pct2 = insideShape(centerPosition, 100, st, size - 0.005, smoothness);
-    vec3 color = vec3(0.5, 0.5, 0.75);
+    vec3 color = vec3(0.5);
     vec3 background = pixel;
     pixel = mix(pixel, color, pct);
     pixel = mix(pixel, background, pct2);
 }
 
-vec3 uiHud(vec2 st, vec3 pixel) {
-    vec2 centerPosition = vec2(0.0);
-    float size = 0.9;
+void drawTriangle(vec2 centerPosition, vec2 st, float size, inout vec3 pixel, float rotateBy, vec2 translateBy) {
+    st += translateBy;
+    rotateSt(rotate2d(radians(rotateBy)), centerPosition, st);
 
-    drawX(pixel, st);
-    // drawOutsideCircle(centerPosition, st, size, pixel);
+    float pct = insideShape(centerPosition, 3, st, size, 0.001);
+    vec3 color = vec3(1.0, 0.1, 0.95);
+
+    pixel = mix(pixel, color, pct);
+}
+
+vec3 uiHud(vec2 st, vec3 pixel) {
+    vec2 centerPosition = vec2(0.8, 0.25);
+    float distanceDifference = 0.125;
+    float circleStartSize = 0.25;
+
+    drawX(pixel, st, centerPosition, 1.0);
+    drawInsideCircle(centerPosition, st, circleStartSize, pixel);
+    drawInsideCircle(centerPosition, st, circleStartSize + distanceDifference, pixel);
+    drawInsideCircle(centerPosition, st, circleStartSize + 2.0 * distanceDifference, pixel);
+    // missing holes in outer ring, but don't know the math to do that, yet
+    drawInsideCircle(centerPosition, st, circleStartSize + 3.0 * distanceDifference, pixel);
+    drawTriangle(centerPosition, st, 0.01, pixel, -90, vec2(0.623, 0.0));
+    drawTriangle(centerPosition, st, 0.01, pixel, 0, vec2(0., 0.623));
+    drawTriangle(centerPosition, st, 0.01, pixel, 90, vec2(-0.623, 0.0));
+    drawTriangle(centerPosition, st, 0.01, pixel, 180, vec2(0.0, -0.623));
 
     return pixel;
 }
