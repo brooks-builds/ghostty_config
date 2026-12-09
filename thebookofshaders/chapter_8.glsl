@@ -65,13 +65,12 @@ float insideCross(vec2 position, vec2 size, vec2 st, float smoothness) {
 // Section function
 
 vec3 translate(vec2 st, vec3 pixel) {
-    float y = abs(cos(iTime * 0.5)) - 0.5;
-    st += vec2(y);
+    vec2 translateBy = vec2(cos(iTime), sin(iTime));
+    st += translateBy * 0.25;
     float cross = insideCross(vec2(0.5), vec2(0.05, 0.01), st, 0.0001);
     vec3 white = vec3(1.0, 0.0, 1.0);
 
     pixel = mix(pixel, white, cross);
-    pixel = mix(pixel, white, plot(st, y));
     return pixel;
 }
 
