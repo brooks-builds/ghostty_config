@@ -178,6 +178,38 @@ vec3 polarShapes(vec2 fragCoord) {
     return hsv2rgb(pixel);
 }
 
+float shapeDistanceField(vec2 position, int cornerCount, vec2 st) {
+    st -= position;
+    float angle = atan(st.x, st.y) + PI;
+    float radius = TWO_PI / float(cornerCount);
+    float distance = cos(floor(0.5 + angle / radius) * radius - angle) * length(st);
+
+    return distance;
+}
+
+float insideShape(vec2 position, int cornerCount, vec2 st, float size, float smoothness) {
+    return 1.0 - smoothstep(size - smoothness, size + smoothness, shapeDistanceField(position, cornerCount, st));
+}
+
+vec3 combiningPowers(vec2 fragCoord) {
+    vec3 background = vec3(1.0, 0.0, 0.0);
+    vec3 white = vec3(1.0, 0.0, 1.0);
+    vec3 pixel = background;
+    vec2 st = normalizeFullCoord(fragCoord);
+
+    vec2 position = vec2(1.0, 0.5);
+    float radius = 0.1;
+    drawCircle(position, st, radius, pixel, vec3(1.0), 0.0001);
+    pixel = mix(pixel, white, insideShape(position, 8, st, radius + 0.045, 0.001));
+    pixel = mix(pixel, background, insideShape(position, 50, st, radius + 0.04, 0.001));
+
+    float distanceField1 = insideShape(vec2(0.0), 5, st, 0.105, 0.001);
+    float distanceField2 = insideShape(vec2(0.0), 3, st, 0.1, 0.001);
+    pixel = mix(pixel, white, distanceField1 - distanceField2);
+
+    return hsv2rgb(pixel);
+}
+
 void mainImage(out vec4 fragColor, vec2 fragCoord) {
     vec2 st = normalizeCoord(fragCoord);    
     // sway(st);
@@ -269,6 +301,7 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     //     step(0.3, d) * step(d, 0.4));
     // pixel = vec3(smoothstep(0.3, 0.4, d) * smoothstep(0.6, 0.5, d));
 
-    pixel = polarShapes(fragCoord);
+    // pixel = polarShapes(fragCoord);
+    pixel = combiningPowers(fragCoord);
     apply(fragColor, pixel, fragCoord);
 }
