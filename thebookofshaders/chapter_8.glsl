@@ -27,10 +27,17 @@ void apply(out vec4 fragColor, inout vec3 pixel, vec2 fragCoord) {
 }
 
 vec2 normalizeCoord(vec2 fragCoord) {
-    vec2 st = fragCoord.xy / iResolution.xy;
+    vec2 st = fragCoord.xy / iResolution.y;
     st.y = abs(1.0 - st.y);
     // st.x *= iResolution.x / iResolution.y;
 
+    return st;
+}
+
+vec2 normalizeFullCoord(vec2 fragCoord) {
+    vec2 st = normalizeCoord(fragCoord);
+    st = st * 2.0 - 1.0;
+    st.x -= 0.5;
     return st;
 }
 
@@ -70,6 +77,32 @@ void rotateSt(mat2 toRotate, vec2 pos, inout vec2 st) {
     st += pos;
 }
 
+mat2 scale(vec2 scaleBy) {
+    return mat2(
+        scaleBy.x, 0.0,
+        0.0, scaleBy.y
+    );
+}
+
+void scaleSt(mat2 scale, vec2 pos, inout vec2 st) {
+    st -= pos;
+    st = scale * st;
+    st += pos;
+}
+
+float shapeDistanceField(vec2 position, int cornerCount, vec2 st) {
+    st -= position;
+    float angle = atan(st.x, st.y) + PI;
+    float radius = TWO_PI / float(cornerCount);
+    float distance = cos(floor(0.5 + angle / radius) * radius - angle) * length(st);
+
+    return distance;
+}
+
+float insideShape(vec2 position, int cornerCount, vec2 st, float size, float smoothness) {
+    return 1.0 - smoothstep(size - smoothness, size + smoothness, shapeDistanceField(position, cornerCount, st));
+}
+
 // colors
 
 
@@ -98,12 +131,64 @@ vec3 rotations(vec2 st, vec3 pixel) {
     return pixel;
 }
 
+vec3 scale(vec2 st, vec3 pixel) {
+    vec2 pos = vec2(cos(iTime), sin(iTime));
+    vec3 white = vec3(1.0, 0.0, 1.0);
+    vec2 crossPos = vec2(0.5);
+    mat2 scaleBy = scale(vec2(sin(iTime) * 0.25 - 0.5));
+    mat2 rotateBy = rotate2d(radians(iTime * PI));
+    mat2 scaledAndRotated = scaleBy * rotateBy;
+
+    st += pos * 0.25;
+    scaleSt(scaledAndRotated, crossPos, st);
+
+    float cross = insideCross(crossPos, vec2(0.05, 0.01), st, 0.0001);
+
+    pixel = vec3(st.x, st.y, 0.8);
+    pixel = mix(pixel, white, cross);
+    return pixel;
+}
+
+void drawX(inout vec3 pixel, vec2 st) {
+    vec3 color = vec3(0.0, 0.0, 0.5);
+
+    rotateSt(rotate2d(radians(45)), vec2(0.0), st);
+    float pct = insideRect(vec2(0.0), vec2(0.005, 1.0), st, 0.001);
+    pixel = mix(pixel, color, pct);
+
+    rotateSt(rotate2d(radians(-90)), vec2(0.0), st);
+    pct = insideRect(vec2(0.0), vec2(0.005, 1.0), st, 0.001);
+    pixel = mix(pixel, color, pct);
+}
+
+void drawOutsideCircle(vec2 centerPosition, vec2 st, float size, inout vec3 pixel) {
+    float smoothness = 0.001;
+    float pct = insideShape(centerPosition, 100, st, size, smoothness);
+    float pct2 = insideShape(centerPosition, 100, st, size - 0.005, smoothness);
+    vec3 color = vec3(0.5, 0.5, 0.75);
+    vec3 background = pixel;
+    pixel = mix(pixel, color, pct);
+    pixel = mix(pixel, background, pct2);
+}
+
+vec3 uiHud(vec2 st, vec3 pixel) {
+    vec2 centerPosition = vec2(0.0);
+    float size = 0.9;
+
+    drawX(pixel, st);
+    // drawOutsideCircle(centerPosition, st, size, pixel);
+
+    return pixel;
+}
+
 void mainImage(out vec4 fragColor, vec2 fragCoord) {
-    vec2 st = normalizeCoord(fragCoord);    
+    vec2 st = normalizeFullCoord(fragCoord);    
     vec3 pixel = vec3(0.0);
 
-    pixel = translate(st, pixel);
+    // pixel = translate(st, pixel);
     // pixel = rotations(st, pixel);
+    // pixel = scale(st, pixel);
+    pixel = uiHud(st, pixel);
 
     apply(fragColor, pixel, fragCoord);
 }
