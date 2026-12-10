@@ -27,7 +27,7 @@ void apply(out vec4 fragColor, inout vec3 pixel, vec2 fragCoord) {
 }
 
 vec2 normalizeCoord(vec2 fragCoord) {
-    vec2 st = fragCoord.xy / iResolution.y;
+    vec2 st = fragCoord.xy / iResolution.xy;
     st.y = abs(1.0 - st.y);
     // st.x *= iResolution.x / iResolution.y;
 
@@ -47,6 +47,14 @@ float plot(vec2 st, float pct) {
         - smoothstep(pct, pct + smoothness, st.y);
 }
 
+mat3 yuv2rgb = mat3(1.0, 0.0, 1.13983,
+                    1.0, -0.39465, -0.58060,
+                    1.0, 2.03211, 0.0);
+
+
+mat3 rgb2yuv = mat3(0.2126, 0.7152, 0.0722,
+                    -0.09991, -0.33609, 0.43600,
+                    0.615, -0.5586, -0.05639);
 // shaping functions
 
 float insideRect(vec2 position, vec2 size, vec2 st, float smoothness) {
@@ -259,6 +267,11 @@ vec3 uiHud(vec2 st, vec3 pixel) {
     return pixel;
 }
 
+vec3 yuvColor(vec2 st) {
+    vec3 pixel = yuv2rgb * vec3(0.5, st.x, st.y);
+    return pixel;
+}
+
 void mainImage(out vec4 fragColor, vec2 fragCoord) {
     vec2 st = normalizeFullCoord(fragCoord);    
     vec3 pixel = vec3(0.0);
@@ -266,8 +279,9 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     // pixel = translate(st, pixel);
     // pixel = rotations(st, pixel);
     // pixel = scale(st, pixel);
-    pixel = uiHud(st, pixel);
+    // pixel = uiHud(st, pixel);
     pixel = hsv2rgb(pixel);
+    pixel = yuvColor(st);
 
     apply(fragColor, pixel, fragCoord);
 }
