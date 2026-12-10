@@ -19,11 +19,11 @@ vec3 hsv2rgb(vec3 color) {
 }
 
 void apply(out vec4 fragColor, inout vec3 pixel, vec2 fragCoord) {
-    vec3 originalColor = rgb2hsv(texture(iChannel0, fragCoord.xy / iResolution.xy).rgb);
+    vec3 originalColor = texture(iChannel0, fragCoord.xy / iResolution.xy).rgb;
     float threshold = 0.2;
     float smoothness = 0.2;
     pixel = mix(pixel, originalColor, smoothstep(threshold - smoothness, threshold + smoothness, length(originalColor)));
-    fragColor = vec4(hsv2rgb(pixel), 1);
+    fragColor = vec4(pixel, 1);
 }
 
 vec2 normalizeCoord(vec2 fragCoord) {
@@ -153,7 +153,7 @@ void drawX(inout vec3 pixel, vec2 st, vec2 centerPosition, float size) {
     vec3 color = vec3(0.0, 0.0, 0.5);
 
     rotateSt(rotate2d(radians(45)), centerPosition, st);
-    float pct = insideRect(centerPosition, vec2(0.005, 1.0), st, 0.001);
+    float pct = insideRect(centerPosition, vec2(0.005, size), st, 0.001);
     pixel = mix(pixel, color, pct);
 
     rotateSt(rotate2d(radians(-90)), centerPosition, st);
@@ -161,11 +161,10 @@ void drawX(inout vec3 pixel, vec2 st, vec2 centerPosition, float size) {
     pixel = mix(pixel, color, pct);
 }
 
-void drawInsideCircle(vec2 centerPosition, vec2 st, float size, inout vec3 pixel) {
+void drawInsideCircle(vec2 centerPosition, vec2 st, float size, inout vec3 pixel, vec3 color) {
     float smoothness = 0.001;
     float pct = insideShape(centerPosition, 100, st, size, smoothness);
     float pct2 = insideShape(centerPosition, 100, st, size - 0.005, smoothness);
-    vec3 color = vec3(0.5);
     vec3 background = pixel;
     pixel = mix(pixel, color, pct);
     pixel = mix(pixel, background, pct2);
@@ -181,21 +180,81 @@ void drawTriangle(vec2 centerPosition, vec2 st, float size, inout vec3 pixel, fl
     pixel = mix(pixel, color, pct);
 }
 
-vec3 uiHud(vec2 st, vec3 pixel) {
-    vec2 centerPosition = vec2(0.8, 0.25);
-    float distanceDifference = 0.125;
-    float circleStartSize = 0.25;
+void drawLine(vec2 centerPosition, vec2 st, inout vec3 pixel, float size) {
+    vec3 color = vec3(0.7, 1.0, 1.0);
+    vec2 translateBy = vec2(0.0, -size / 2.0);
+    st += translateBy;
 
-    drawX(pixel, st, centerPosition, 1.0);
-    drawInsideCircle(centerPosition, st, circleStartSize, pixel);
-    drawInsideCircle(centerPosition, st, circleStartSize + distanceDifference, pixel);
-    drawInsideCircle(centerPosition, st, circleStartSize + 2.0 * distanceDifference, pixel);
+    float angle = -iTime * 50.;
+    rotateSt(rotate2d(radians(angle)), centerPosition + translateBy, st);
+    float pct = insideRect(centerPosition, vec2(0.003, size), st, 0.001);
+    pixel = mix(pixel, color, pct);
+}
+
+void drawBlip(vec2 centerPosition, inout vec2 st, float size, inout vec3 pixel, vec3 color, float displayDistance, vec2 position) {
+    float smoothness = 0.001;
+    float distanceToCenter = distance(centerPosition, position);
+    float pct = insideShape(position, 100, st, size, smoothness);
+    float y = mix(pct, 0.0, step(displayDistance, distanceToCenter));
+    pixel = mix(pixel, color, y);
+}
+
+void drawEnemyBlip(vec2 centerPosition, inout vec2 st, float size, inout vec3 pixel, vec3 color, float displayDistance, vec2 position) {
+    float smoothness = 0.001;
+    float distanceToCenter = distance(centerPosition, position);
+    float innerPct = insideShape(position, 100, st, size, smoothness);
+    float outerPct = insideShape(position, 100, st, size + 0.005, smoothness);
+    float outerPct2 = insideShape(position, 100, st, size + 0.003, smoothness);
+    float y = mix(innerPct, 0.0, step(displayDistance, distanceToCenter));
+    float outline = mix(outerPct, 0.0, step(displayDistance, distanceToCenter));
+    float outline2 = mix(outerPct2, 0.0, step(displayDistance, distanceToCenter));
+
+    y = mix(y, 0.0, step(0.1, mod(iTime, 0.2)));
+    pixel = mix(pixel, color, y);
+    vec3 background = pixel;
+    pixel = mix(pixel, color, outline);
+    pixel = mix(pixel, background, outline2);
+}
+
+vec3 uiHud(vec2 st, vec3 pixel) {
+    vec2 centerPosition = vec2(0.8, 0.5);
+    float circleStartSize = 0.125;
+    float distanceDifference = circleStartSize / 2.0;
+
+    drawX(pixel, st, centerPosition, circleStartSize * 4.0);
+
+    vec3 color = vec3(0.5);
+    drawInsideCircle(centerPosition, st, circleStartSize, pixel, color);
+    drawInsideCircle(centerPosition, st, circleStartSize + distanceDifference, pixel, color);
+    drawInsideCircle(centerPosition, st, circleStartSize + 2.0 * distanceDifference, pixel, color);
     // missing holes in outer ring, but don't know the math to do that, yet
-    drawInsideCircle(centerPosition, st, circleStartSize + 3.0 * distanceDifference, pixel);
-    drawTriangle(centerPosition, st, 0.01, pixel, -90, vec2(0.623, 0.0));
-    drawTriangle(centerPosition, st, 0.01, pixel, 0, vec2(0., 0.623));
-    drawTriangle(centerPosition, st, 0.01, pixel, 90, vec2(-0.623, 0.0));
-    drawTriangle(centerPosition, st, 0.01, pixel, 180, vec2(0.0, -0.623));
+    drawInsideCircle(centerPosition, st, circleStartSize + 3.0 * distanceDifference, pixel, color);
+
+    float triangleAnimation = cos(iTime) * 0.03;
+    float triangleSize = circleStartSize * 0.03;
+    float triangleOffset = circleStartSize * 2.5;
+    drawTriangle(centerPosition, st, triangleSize, pixel, -90, vec2(triangleAnimation + triangleOffset, 0.0));
+    drawTriangle(centerPosition, st, triangleSize, pixel, 0, vec2(0., triangleAnimation + triangleOffset));
+    drawTriangle(centerPosition, st, triangleSize, pixel, 90, vec2(-1.0 * triangleAnimation -triangleOffset, 0.0));
+    drawTriangle(centerPosition, st, triangleSize, pixel, 180, vec2(0.0, -1. * triangleAnimation - triangleOffset));
+
+    drawLine(centerPosition, st, pixel, circleStartSize + 3.0 * distanceDifference);
+
+    color = vec3(0.5, 1.0, 1.0);
+    drawInsideCircle(centerPosition, st, circleStartSize / 6.0, pixel, color);
+
+    color = vec3(0.0, 0.0, 0.9);
+    float blipSize = circleStartSize / 15.0;
+    float displayDistance = 0.25;
+    float time = 3.0 + 0.1 * iTime;
+    vec2 position = vec2(1.3 * cos(time) + 1.0 * cos(0.1 * time), 1.0 * sin(time) + 1.4 * sin(0.1 * time)) + centerPosition * 2.0;
+    drawBlip(centerPosition, st, blipSize, pixel, color, displayDistance, position);
+    position = vec2(0.9 * cos(time) + -1.1 * cos(0.1 * time), 1.7 * sin(time) + 0.8 * sin(0.1 * time)) + centerPosition * 2.0;
+    drawBlip(centerPosition, st, blipSize, pixel, color, displayDistance, position);
+
+    color = vec3(1.0);
+    position = vec2(cos(centerPosition.x + time) * 0.25 + centerPosition.x, sin(centerPosition.y + time) * 0.25 + centerPosition.y);
+    drawEnemyBlip(centerPosition, st, blipSize, pixel, color, displayDistance, position);
 
     return pixel;
 }
@@ -208,6 +267,7 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     // pixel = rotations(st, pixel);
     // pixel = scale(st, pixel);
     pixel = uiHud(st, pixel);
+    pixel = hsv2rgb(pixel);
 
     apply(fragColor, pixel, fragCoord);
 }
