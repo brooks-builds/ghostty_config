@@ -29,7 +29,7 @@ void apply(out vec4 fragColor, inout vec3 pixel, vec2 fragCoord) {
 vec2 normalizeCoord(vec2 fragCoord) {
     vec2 st = fragCoord.xy / iResolution.xy;
     st.y = abs(1.0 - st.y);
-    // st.x *= iResolution.x / iResolution.y;
+    st.x *= iResolution.x / iResolution.y;
 
     return st;
 }
@@ -217,7 +217,7 @@ void drawEnemyBlip(vec2 centerPosition, inout vec2 st, float size, inout vec3 pi
     float outline = mix(outerPct, 0.0, step(displayDistance, distanceToCenter));
     float outline2 = mix(outerPct2, 0.0, step(displayDistance, distanceToCenter));
 
-    y = mix(y, 0.0, step(0.1, mod(iTime, 0.2)));
+    // y = mix(y, 0.0, step(0.1, mod(iTime, 0.2)));
     pixel = mix(pixel, color, y);
     vec3 background = pixel;
     pixel = mix(pixel, color, outline);
@@ -225,8 +225,8 @@ void drawEnemyBlip(vec2 centerPosition, inout vec2 st, float size, inout vec3 pi
 }
 
 vec3 uiHud(vec2 st, vec3 pixel) {
-    vec2 centerPosition = vec2(0.8, 0.5);
-    float circleStartSize = 0.125;
+    vec2 centerPosition = vec2(0.0);
+    float circleStartSize = 0.333;
     float distanceDifference = circleStartSize / 2.0;
 
     drawX(pixel, st, centerPosition, circleStartSize * 4.0);
@@ -252,7 +252,7 @@ vec3 uiHud(vec2 st, vec3 pixel) {
     drawInsideCircle(centerPosition, st, circleStartSize / 6.0, pixel, color);
 
     color = vec3(0.0, 0.0, 0.9);
-    float blipSize = circleStartSize / 15.0;
+    float blipSize = circleStartSize / 25.0;
     float displayDistance = 0.25;
     float time = 3.0 + 0.1 * iTime;
     vec2 position = vec2(1.3 * cos(time) + 1.0 * cos(0.1 * time), 1.0 * sin(time) + 1.4 * sin(0.1 * time)) + centerPosition * 2.0;
@@ -262,7 +262,7 @@ vec3 uiHud(vec2 st, vec3 pixel) {
 
     color = vec3(1.0);
     position = vec2(cos(centerPosition.x + time) * 0.25 + centerPosition.x, sin(centerPosition.y + time) * 0.25 + centerPosition.y);
-    drawEnemyBlip(centerPosition, st, blipSize, pixel, color, displayDistance, position);
+    // drawEnemyBlip(centerPosition, st, blipSize, pixel, color, displayDistance, position);
 
     return pixel;
 }
@@ -279,9 +279,9 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     // pixel = translate(st, pixel);
     // pixel = rotations(st, pixel);
     // pixel = scale(st, pixel);
-    // pixel = uiHud(st, pixel);
+    pixel = uiHud(st, pixel);
     pixel = hsv2rgb(pixel);
-    pixel = yuvColor(st);
+    // pixel = yuvColor(st);
 
     apply(fragColor, pixel, fragCoord);
 }
