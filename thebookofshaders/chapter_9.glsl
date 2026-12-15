@@ -12,7 +12,7 @@ void apply(out vec4 fragColor, inout vec3 pixel, vec2 fragCoord) {
 vec2 normalizeCoord(vec2 fragCoord) {
     vec2 st = fragCoord.xy / iResolution.xy;
     st.y = abs(1.0 - st.y);
-    st.x *= iResolution.x / iResolution.y;
+    // st.x *= iResolution.x / iResolution.y;
 
     return st;
 }
@@ -91,6 +91,8 @@ vec2 columnTile(vec2 st, float zoom, float offset) {
     return fract(st);
 }
 
+
+
 vec3 patterns(vec2 st, vec3 color) {
     vec2 tiledSt = tile(st, 3);
     color = vec3(tiledSt, 0.0);
@@ -128,13 +130,112 @@ vec3 offsetPatterns(vec2 st, vec3 color) {
     return color;
 }
 
+vec3 truchetTiles(vec2 st, vec3 color) {
+    vec2 unzoomedSt = st / 0.6;
+    unzoomedSt += vec2(-0.7, -0.4);
+    // return vec3(unzoomedSt, 0.0) / 4.0;
+    st = tile(st, 3.0);
+    st *= 2.0;
+
+    float index = 0.0;
+    index += step(1.0, mod(st.x, 2.0));
+    index += step(1.0, mod(st.y, 2.0)) * 2.0;
+
+    float unzoomedIndex = 0.0;
+    unzoomedIndex += step(1.0, mod(unzoomedSt.x, 2.0));
+    unzoomedIndex += step(1.0, mod(unzoomedSt.y, 2.0));
+
+    st = fract(st);
+
+    if(index == 0.0) {
+        rotateSt(rotate2d(radians(cos(st.x + iTime) * 50.)), vec2(0.5), st);
+    } else if (index == 1.0) {
+        color = vec3(abs(cos(st.x + iTime)), abs(sin(st.y + iTime)), 0.);
+    } else if (index == 2.0) {
+        rotateSt(rotate2d(radians(45 * 4)), vec2(0.5), st);
+    } else if (index == 3.0) {
+        rotateSt(rotate2d(radians(45 * 6)), vec2(0.5), st);
+    } else {
+    }
+
+    st = tile(st, 2.0);
+    // rotateSt(rotate2d(radians(iTime * 10.)), vec2(0.5), st);
+
+    color = mix(color, vec3(0.2), insideShape(vec2(0.5), 4, st, 0.3, 0.001));
+
+    if (unzoomedIndex == 0) {
+        color = vec3(insideShape(vec2(0.5), 3, unzoomedSt, 0.2, 0.01));
+    }
+    
+    return color * 0.2;
+}
+
+void drawSquare(vec2 st, inout vec3 pixel) {
+    vec2 position = vec2(0.5);
+    vec2 size = vec2(0.2, 0.95);
+    float pct = insideRect(position, size, st, 0.0001);
+    vec3 color = vec3(0.3);
+
+    pixel = mix(pixel, color, pct);
+}
+
+vec3 iChing(vec2 fragCoord) {
+    vec3 pixel = vec3(0.3);
+    vec2 st = normalizeCoord(fragCoord);
+    vec3 previousPixel = pixel;
+
+    st.y *= 4.0;
+    st.x *= 3;
+    // st.xy -= 0.5;
+
+    float index = floor(st.y);
+
+    st = fract(st);
+
+    // black bar
+    vec2 position = vec2(0.5);
+    vec2 size = vec2(0.9, 0.95);
+    float pct = insideRect(position, size, st, 0.0001);
+    vec3 color = vec3(0.0);
+    pixel = mix(pixel, color, pct);
+
+    float y = floor((sin(iTime) * 0.5 + 0.5) * 11.0);
+
+    if(y == 0) {
+        if (index >= 0.) drawSquare(st, pixel);
+    } else if (y == 1.) {
+        if (index > 0.) drawSquare(st, pixel);
+    } else if (y == 2.) {
+        if (index > 1.) drawSquare(st, pixel);
+        if (index == 0.0) drawSquare(st, pixel);
+    } else if (y == 3.) {
+        if (index > 1.) drawSquare(st, pixel);
+    } else if (y == 4.) {
+        if (index == 3. || index == 1.) drawSquare(st, pixel);
+    } else if (y == 5.) {
+        if (index == 3. || index == 0.) drawSquare(st, pixel);
+    } else if (y == 6.) {
+        if (index == 3.) drawSquare(st, pixel);
+    } else if (y == 7.) {
+        if (index == 2.) drawSquare(st, pixel);
+    } else if (y == 8.) {
+        if (index == 1.) drawSquare(st, pixel);
+    } else if (y == 9.) {
+        if (index == 0.) drawSquare(st, pixel);
+    }
+
+    return pixel;
+}
+
 void mainImage(out vec4 fragColor, vec2 fragCoord) {
-    vec2 st = normalizeFullCoord(fragCoord);
+    vec2 st = normalizeCoord(fragCoord);
     vec3 color = vec3(0.0);
 
     // color = patterns(st, color);
     // color = applyMatricesInsidePatterns(color, st);
-    color = offsetPatterns(st, color);
+    // color = offsetPatterns(st, color);
+    // color = truchetTiles(st, color);
+    color = iChing(fragCoord);
 
     apply(fragColor, color, fragCoord);
 }
