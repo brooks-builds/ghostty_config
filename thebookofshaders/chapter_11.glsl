@@ -47,6 +47,23 @@ vec3 hsv2rgb(vec3 color) {
     return color.z * mix(vec3(1.0), rgb, color.y);
 }
 
+float noise(float x) {
+    float i = floor(x);
+    float f = fract(x);
+    return mix(rand(i), rand(i + 1.), pow(f, 2.0) * (3.0 - 2.0 * f));
+}
+
+// !5 -> 5 * 4 * 3 * 2
+float factorial(int x) {
+    x = clamp(x, 0, 34);
+    float result = x;
+    for(int i = x - 1; i > 1; i--) {
+        result *= i;
+    }
+
+    return float(x);
+}
+
 // colors
 vec3 black = vec3(0.05);
 vec3 white = vec3(0.9);
@@ -64,7 +81,7 @@ vec3 plot(vec3 pixel, vec2 fractCoord) {
     float y = rand(i);
     y = mix(rand(i), rand(i + 1.0), f);
     y = mix(rand(i), rand(i + 1.0), smoothstep(0.1, 1., f ));
-    float y2 = mix(rand(i), rand(i + 1.0), pow(f, 2.2) * (3.0 - 2.0 * f));
+    float y2 = mix(rand(i), rand(i + 1.0), pow(f, 2.0) * (3.0 - 2.0 * f));
     float y3 = mix(rand(i + 2.), rand(i + 3.0), pow(f, 2.2) * (3.0 - 2.0 * f));
     vec3 color = vec3(
             radians(abs(sin(iTime * 0.01) * 280.)),
@@ -73,7 +90,12 @@ vec3 plot(vec3 pixel, vec2 fractCoord) {
         );
     // pixel = mix(pixel, white, plot(st, i));
     // pixel = mix(pixel, white, plot(st, f));
-    pixel = mix(pixel, hsv2rgb(color), plot(st, y3, vec2(0., .5)));
+    // pixel = mix(pixel, hsv2rgb(color), plot(st, y3, vec2(0., .5)));
+    // pixel = mix(pixel, white, plot(st, noise(st.x), vec2(0.01)));
+    // pixel = mix(pixel, red, plot(st, rand(st.x), vec2(0.01)));
+    float random = noise(st.x);
+    pixel = mix(pixel, purple, plot(st, random, vec2(noise(random))));
+    pixel = mix(pixel, black, plot(st, random, vec2(0.01)));
 
     return pixel;
 }
