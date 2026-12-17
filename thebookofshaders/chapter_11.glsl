@@ -1,3 +1,6 @@
+#define PI 3.14159265359
+#define TWO_PI 6.28318530718
+
 void apply(out vec4 fragColor, inout vec3 pixel, vec2 fragCoord) {
     vec3 originalColor = texture(iChannel0, fragCoord.xy / iResolution.xy).rgb;
     float threshold = 0.2;
@@ -64,6 +67,62 @@ float factorial(int x) {
     return float(x);
 }
 
+float rand2d(vec2 st) {
+    return fract(sin(dot(st, vec2(12.9898, 78.233))) * 43758.5453123);
+}
+
+// Use this as better than smoothstep if we're working with normalized x
+vec2 cubicHermineCurve(vec2 x) {
+    return x * x * (3.0 - 2.0 * x);
+}
+
+float noise2d(vec2 st) {
+    vec2 i = floor(st);
+    vec2 f = fract(st);
+    float bottomLeft = rand2d(i);
+    float bottomRight = rand2d(i + vec2(1.0, 0.0));
+    float topLeft = rand2d(i + vec2(0.0, 1.0));
+    float topRight = rand2d(i + vec2(1.0));
+    vec2 u = cubicHermineCurve(f);
+
+    return mix(bottomLeft, bottomRight, u.x) + (topLeft - bottomLeft) * u.y * (1.0 - u.x) + (topRight - bottomRight) * u.x * u.y;
+}
+
+float bookNoise(in vec2 st) {
+    vec2 i = floor(st);
+    vec2 f = fract(st);
+
+    // Four corners in 2D of a tile
+    float a = rand2d(i);
+    float b = rand2d(i + vec2(1.0, 0.0));
+    float c = rand2d(i + vec2(0.0, 1.0));
+    float d = rand2d(i + vec2(1.0, 1.0));
+
+    // Smooth Interpolation
+
+    // Cubic Hermine Curve.  Same as SmoothStep()
+    vec2 u = f*f*(3.-2.0*f);
+    // u = smoothstep(0.,1.,f);
+
+    // Mix 4 coorners percentages
+    return mix(a, b, u.x) +
+            (c - a)* u.y * (1.0 - u.x) +
+            (d - b) * u.x * u.y;
+}
+
+float shapeDistanceField(vec2 position, int cornerCount, vec2 st) {
+    st -= position;
+    float angle = atan(st.x, st.y) + PI;
+    float radius = TWO_PI / float(cornerCount);
+    float distance = cos(floor(0.5 + angle / radius) * radius - angle) * length(st);
+
+    return distance;
+}
+
+float insideShape(vec2 position, int cornerCount, vec2 st, float size, float smoothness) {
+    return 1.0 - smoothstep(size - smoothness, size + smoothness, shapeDistanceField(position, cornerCount, st));
+}
+
 // colors
 vec3 black = vec3(0.05);
 vec3 white = vec3(0.9);
@@ -100,10 +159,31 @@ vec3 plot(vec3 pixel, vec2 fractCoord) {
     return pixel;
 }
 
+vec3 twoDNoise(vec3 pixel, vec2 fractCoord) {
+    vec2 st = normalizeCoord(fractCoord);
+    float tileBy = (sin(st.x + iTime) * 0.25 + 0.5) * 5.;
+    vec2 pos = st * iCurrentCursor.y;
+    float n = noise2d(pos);
+    vec3 color = vec3(n);
+    vec2 position = vec2(0.5);
+    int cornerCount = int(3);
+    float size = 0.1;
+    float smoothness = noise2d(vec2(st.xy + iTime * 0.5));
+    float dinstance_field = insideShape(position, cornerCount, st, size, smoothness);
+    color = vec3(noise2d(vec2(st.xy + iTime)), noise2d(st.yx * iTime), 1.0);
+
+    // pixel = color;
+    // pixel = mix(pixel, red, plot(st, tileBy, vec2(0.01)));
+    pixel = mix(pixel, hsv2rgb(color), dinstance_field);
+    
+    return pixel;
+}
+
 void mainImage(out vec4 fractColor, vec2 fractCoord) {
     vec3 pixel = black;
 
-    pixel = plot(pixel, fractCoord);
+    // pixel = plot(pixel, fractCoord);
+    pixel = twoDNoise(pixel, fractCoord);
 
     apply(fractColor, pixel, fractCoord);
 }
