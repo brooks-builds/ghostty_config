@@ -79,13 +79,12 @@ vec2 cubicHermineCurve(vec2 x) {
 float noise2d(vec2 st) {
     vec2 i = floor(st);
     vec2 f = fract(st);
-    float bottomLeft = rand2d(i);
-    float bottomRight = rand2d(i + vec2(1.0, 0.0));
-    float topLeft = rand2d(i + vec2(0.0, 1.0));
-    float topRight = rand2d(i + vec2(1.0));
     vec2 u = cubicHermineCurve(f);
 
-    return mix(bottomLeft, bottomRight, u.x) + (topLeft - bottomLeft) * u.y * (1.0 - u.x) + (topRight - bottomRight) * u.x * u.y;
+    return mix( mix( rand2d(i + vec2(0.0, 0.0) ),
+                     rand2d(i + vec2(1.0, 0.0) ), u.x),
+                mix( rand2d(i + vec2(0.0, 1.0) ),
+                     rand2d(i + vec2(1.0, 1.0) ), u.x), u.y);
 }
 
 float bookNoise(in vec2 st) {
@@ -121,6 +120,47 @@ float shapeDistanceField(vec2 position, int cornerCount, vec2 st) {
 
 float insideShape(vec2 position, int cornerCount, vec2 st, float size, float smoothness) {
     return 1.0 - smoothstep(size - smoothness, size + smoothness, shapeDistanceField(position, cornerCount, st));
+}
+
+vec2 rand2(vec2 st) {
+    st.x = dot(st, vec2(127.1, 311.7));
+    st.y = dot(st, vec2(269.5, 183.3));
+
+    return -1.0 + 2.0 * fract(sin(st) * 43758.5453123);
+}
+
+vec2 bookRand2(vec2 st){
+    st = vec2( dot(st,vec2(127.1,311.7)),
+              dot(st,vec2(269.5,183.3)) );
+    return -1.0 + 2.0*fract(sin(st)*43758.5453123);
+}
+
+float gradientNoise(vec2 st) {
+    vec2 i = floor(st);
+    vec2 f = fract(st);
+    vec2 u = cubicHermineCurve(f);
+
+    return mix( mix( dot( rand2(i + vec2(0.0)      ), f - vec2(0.0)      ),
+                     dot( rand2(i + vec2(1.0, 0.0) ), f - vec2(1.0, 0.0) ), u.x),
+                mix( dot( rand2(i + vec2(0.0, 1.0) ), f - vec2(0.0, 1.0) ),
+                     dot( rand2(i + vec2(1.0)      ), f - vec2(1.)       ), u.x), u.y);
+}
+
+float bookGradientNoise(vec2 st) {
+    vec2 i = floor(st);
+    vec2 f = fract(st);
+
+    vec2 u = f*f*(3.0-2.0*f);
+
+    return mix( mix( dot( rand2(i + vec2(0.0,0.0) ), f - vec2(0.0,0.0) ),
+                     dot( rand2(i + vec2(1.0,0.0) ), f - vec2(1.0,0.0) ), u.x),
+                mix( dot( rand2(i + vec2(0.0,1.0) ), f - vec2(0.0,1.0) ),
+                     dot( rand2(i + vec2(1.0,1.0) ), f - vec2(1.0,1.0) ), u.x), u.y);
+}
+
+mat2 rotate2d(float angle) {
+    return mat2(cos(angle), -sin(angle),
+                sin(angle), cos(angle));
 }
 
 // colors
@@ -179,11 +219,59 @@ vec3 twoDNoise(vec3 pixel, vec2 fractCoord) {
     return pixel;
 }
 
+float lines(vec2 pos, float b) {
+    float scale = 10.0;
+    pos *= scale;
+
+    return smoothstep(0.0,
+                      0.5 + b * 0.5,
+                      abs((sin(pos.x * PI) + b * 2.0)) * 0.5);
+}
+
+float bookLines(in vec2 pos, float b){
+    float scale = 10.0;
+    pos *= scale;
+    return smoothstep(0.0,
+                    .5+b*.5,
+                    abs((sin(pos.x*3.1415)+b*2.0))*.5);
+}
+
+vec3 usingNoiseInGenerativeDesignsWoodTexture(vec3 pixel, vec2 fractCoord) {
+    vec2 st = normalizeCoord(fractCoord);
+    st.y *= iResolution.y / iResolution.x;
+    vec2 scale = vec2(10., 3.);
+    vec2 pos = st.yx * scale;
+    float angle = noise2d(pos);
+    pos = rotate2d(angle) * pos;
+    float pattern = bookLines(pos, 0.5);
+
+
+    pixel = vec3(pattern);
+    
+    return pixel;
+}
+
+vec3 usingNoiseInGenerativeDesigns(vec3 pixel, vec2 fractCoord) {
+    vec2 st = normalizeCoord(fractCoord);
+    st.y *= iResolution.y / iResolution.x;
+    vec2 scale = vec2(10., 3.);
+    vec2 pos = st.yx * scale;
+    float angle = noise2d(pos);
+    pos = rotate2d(angle) * pos;
+    float pattern = bookLines(pos, .5);
+
+
+    pixel = vec3(0.07, 0.66, pattern);
+    
+    return hsv2rgb(pixel);
+}
+
 void mainImage(out vec4 fractColor, vec2 fractCoord) {
     vec3 pixel = black;
 
     // pixel = plot(pixel, fractCoord);
-    pixel = twoDNoise(pixel, fractCoord);
+    // pixel = twoDNoise(pixel, fractCoord);
+    pixel = usingNoiseInGenerativeDesigns(pixel, fractCoord);
 
     apply(fractColor, pixel, fractCoord);
 }
