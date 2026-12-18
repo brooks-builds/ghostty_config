@@ -1,6 +1,29 @@
 #define PI 3.14159265359
 #define TWO_PI 6.28318530718
 
+vec2 rand2(vec2 st) {
+    st.x = dot(st, vec2(127.1, 311.7));
+    st.y = dot(st, vec2(269.5, 183.3));
+
+    return -1.0 + 2.0 * fract(sin(st) * 43758.5453123);
+}
+
+// Use this as better than smoothstep if we're working with normalized x
+vec2 cubicHermineCurve(vec2 x) {
+    return x * x * (3.0 - 2.0 * x);
+}
+
+float gradientNoise(vec2 st) {
+    vec2 i = floor(st);
+    vec2 f = fract(st);
+    vec2 u = cubicHermineCurve(f);
+
+    return mix( mix( dot( rand2(i + vec2(0.0)      ), f - vec2(0.0)      ),
+                     dot( rand2(i + vec2(1.0, 0.0) ), f - vec2(1.0, 0.0) ), u.x),
+                mix( dot( rand2(i + vec2(0.0, 1.0) ), f - vec2(0.0, 1.0) ),
+                     dot( rand2(i + vec2(1.0)      ), f - vec2(1.)       ), u.x), u.y);
+}
+
 void apply(out vec4 fragColor, inout vec3 pixel, vec2 fragCoord) {
     vec3 originalColor = texture(iChannel0, fragCoord.xy / iResolution.xy).rgb;
     float threshold = 0.2;
@@ -71,11 +94,6 @@ float rand2d(vec2 st) {
     return fract(sin(dot(st, vec2(12.9898, 78.233))) * 43758.5453123);
 }
 
-// Use this as better than smoothstep if we're working with normalized x
-vec2 cubicHermineCurve(vec2 x) {
-    return x * x * (3.0 - 2.0 * x);
-}
-
 float noise2d(vec2 st) {
     vec2 i = floor(st);
     vec2 f = fract(st);
@@ -118,32 +136,28 @@ float shapeDistanceField(vec2 position, int cornerCount, vec2 st) {
     return distance;
 }
 
+float shapeDistanceFieldRandom(vec2 position, int cornerCount, vec2 st) {
+    st -= position;
+    float angle = atan(st.x, st.y) + PI;
+    float radius = TWO_PI / float(cornerCount);
+    float noise = gradientNoise(st);
+    float distance = cos(floor(0.5 + angle / radius) * radius - angle) * noise;
+
+    return distance;
+}
+
 float insideShape(vec2 position, int cornerCount, vec2 st, float size, float smoothness) {
     return 1.0 - smoothstep(size - smoothness, size + smoothness, shapeDistanceField(position, cornerCount, st));
 }
 
-vec2 rand2(vec2 st) {
-    st.x = dot(st, vec2(127.1, 311.7));
-    st.y = dot(st, vec2(269.5, 183.3));
-
-    return -1.0 + 2.0 * fract(sin(st) * 43758.5453123);
+float insideShapeRandom(vec2 position, int cornerCount, vec2 st, float size, float smoothness) {
+    return 1.0 - smoothstep(size - smoothness, size + smoothness, shapeDistanceFieldRandom(position, cornerCount, st));
 }
 
 vec2 bookRand2(vec2 st){
     st = vec2( dot(st,vec2(127.1,311.7)),
               dot(st,vec2(269.5,183.3)) );
     return -1.0 + 2.0*fract(sin(st)*43758.5453123);
-}
-
-float gradientNoise(vec2 st) {
-    vec2 i = floor(st);
-    vec2 f = fract(st);
-    vec2 u = cubicHermineCurve(f);
-
-    return mix( mix( dot( rand2(i + vec2(0.0)      ), f - vec2(0.0)      ),
-                     dot( rand2(i + vec2(1.0, 0.0) ), f - vec2(1.0, 0.0) ), u.x),
-                mix( dot( rand2(i + vec2(0.0, 1.0) ), f - vec2(0.0, 1.0) ),
-                     dot( rand2(i + vec2(1.0)      ), f - vec2(1.)       ), u.x), u.y);
 }
 
 float bookGradientNoise(vec2 st) {
@@ -251,19 +265,59 @@ vec3 usingNoiseInGenerativeDesignsWoodTexture(vec3 pixel, vec2 fractCoord) {
     return pixel;
 }
 
-vec3 usingNoiseInGenerativeDesigns(vec3 pixel, vec2 fractCoord) {
-    vec2 st = normalizeCoord(fractCoord);
-    st.y *= iResolution.y / iResolution.x;
-    vec2 scale = vec2(10., 3.);
-    vec2 pos = st.yx * scale;
-    float angle = noise2d(pos);
-    pos = rotate2d(angle) * pos;
-    float pattern = bookLines(pos, .5);
+vec3 cowSpots(vec3 pixel, vec2 fragCoord) {
+    vec2 st = normalizeCoord(fragCoord);
+    vec2 position = vec2(0.5);
+    st *= 20.;
+    int cornerCount = 3;
+    float size = sin(iTime * 0.0000025) * 0.25;
+    float smoothness = 0.001;
+    float shape = insideShape(position, cornerCount, st, size, smoothness);
+    float shapeRandom = insideShapeRandom(position, cornerCount, st, size, smoothness);
 
-
-    pixel = vec3(0.07, 0.66, pattern);
+    pixel = vec3(shapeRandom);
     
-    return hsv2rgb(pixel);
+    return pixel;
+}
+
+float doubleCircleSigmoid(float x, float a) {
+    a = clamp(a, 0.0, 1.0);
+
+    return mix(
+        a - sqrt(pow(a, 2.0) - pow(x, 2.0)),
+        a + sqrt(pow(1.0 - a, 2.0) - pow(x - 1.0, 2.0)),
+        step(a, x)
+    );
+}
+
+vec3 swirls(vec3 pixel, vec2 fractCoord) {
+    vec2 st = normalizeCoord(fractCoord);
+    float t = 1.;
+    float speed = iTime * 0.1;
+
+    t = abs(1. - sin(speed)) * 5.;
+    st += gradientNoise(st * 2.0) * t;
+    vec3 color = vec3(1.0) * smoothstep(0.18, 0.2, gradientNoise(st));
+    color += smoothstep(0.18, 0.2, gradientNoise(st * 10.));
+    color -= smoothstep(0.35, 0.4, gradientNoise(st * 10.));
+    pixel = vec3(color);
+    
+    return pixel * 0.4;
+}
+
+vec3 colorSwirls(vec3 pixel, vec2 fractCoord) {
+    vec2 st = normalizeCoord(fractCoord);
+    float t = 1.;
+    float speed = iTime * 0.1;
+
+    t = abs(1. - sin(speed)) * 5.;
+    st += gradientNoise(st * 2.0) * t;
+    float red = smoothstep(0.18, 0.2, gradientNoise(st));
+    float green = smoothstep(0.18, 0.2, gradientNoise(st * 10.));
+    float blue = smoothstep(0.35, 0.4, gradientNoise(st * 10.));
+    pixel = vec3(red, green, blue);
+    
+    return pixel * 0.4;
 }
 
 void mainImage(out vec4 fractColor, vec2 fractCoord) {
@@ -271,7 +325,9 @@ void mainImage(out vec4 fractColor, vec2 fractCoord) {
 
     // pixel = plot(pixel, fractCoord);
     // pixel = twoDNoise(pixel, fractCoord);
-    pixel = usingNoiseInGenerativeDesigns(pixel, fractCoord);
+    // pixel = cowSpots(pixel, fractCoord);
+    // pixel = swirls(pixel, fractCoord);
+    pixel = colorSwirls(pixel, fractCoord);
 
     apply(fractColor, pixel, fractCoord);
 }
