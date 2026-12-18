@@ -320,6 +320,33 @@ vec3 colorSwirls(vec3 pixel, vec2 fractCoord) {
     return pixel * 0.4;
 }
 
+float shape(vec2 st, float radius) {
+    float r = length(st) * 2.0;
+    float a = atan(st.y, st.x);
+    float m = abs(mod(a + iTime * 2.0, TWO_PI) - PI) / 3.6;
+    float f = radius;
+
+    m += gradientNoise(st + iTime * 0.1) * 0.5;
+    a *= 1. + abs(atan(iTime * 0.2)) * 0.1;
+    a *= 1.0 + gradientNoise(st + iTime * 0.1) * 0.1;
+    f += sin(a * 50.) * gradientNoise(st + iTime * 0.2) * 0.1;
+    f += sin(a * 20.) * 0.1 * pow(m, 2.0);
+
+    return 1.0 - smoothstep(f, f + 0.007, r);
+}
+
+float shapeBorder(vec2 st, float radius, float width) {
+    return shape(st, radius) - shape(st, radius - width);
+}
+
+vec3 modulateShapeCircle(vec3 pixel, vec2 fragCoord) {
+    vec2 st = normalizeFullCoord(fragCoord);
+
+    pixel = mix(pixel, white, shapeBorder(st, 0.8, 0.02));
+    return pixel;
+}
+
+
 void mainImage(out vec4 fractColor, vec2 fractCoord) {
     vec3 pixel = black;
 
@@ -327,7 +354,7 @@ void mainImage(out vec4 fractColor, vec2 fractCoord) {
     // pixel = twoDNoise(pixel, fractCoord);
     // pixel = cowSpots(pixel, fractCoord);
     // pixel = swirls(pixel, fractCoord);
-    pixel = colorSwirls(pixel, fractCoord);
-
+    // pixel = colorSwirls(pixel, fractCoord);
+    pixel = modulateShapeCircle(pixel, fractCoord);
     apply(fractColor, pixel, fractCoord);
 }
