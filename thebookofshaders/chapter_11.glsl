@@ -339,11 +339,34 @@ float shapeBorder(vec2 st, float radius, float width) {
     return shape(st, radius) - shape(st, radius - width);
 }
 
+vec3 randomSpikyCircles(vec3 pixel, vec2 st) {
+    vec2 translate = vec2(gradientNoise(vec2(cos(iTime), sin(iTime))), gradientNoise(vec2(sin(iTime), cos(iTime))));
+    st += translate * 0.05;
+    float spikyCircle = shapeBorder(st, 0.3, 0.01) * 15.;
+    st += translate * 0.10;
+    pixel =  mix(pixel, white, spikyCircle);
+    st += translate * 0.15;
+    spikyCircle = shapeBorder(st, 0.3, 0.01) * 15.;
+    pixel =  mix(pixel, white, spikyCircle);
+    st += translate * 0.20;
+    spikyCircle = shapeBorder(st, 0.3, 0.01) * 15.;
+    pixel =  mix(pixel, white, spikyCircle);
+
+    return pixel;
+}
+
 vec3 modulateShapeCircle(vec3 pixel, vec2 fragCoord) {
     vec2 st = normalizeFullCoord(fragCoord);
-    float spiky
 
-    pixel = mix(pixel, white, shapeBorder(st, .8, 0.02) * 3.);
+    st.x += gradientNoise(vec2(sin(st.y * 3. + iTime * 0.4), cos(st.y + iTime * 0.2))) * 2.0;
+    st.y += gradientNoise(vec2(sin(st.x * 1.3 + iTime * 0.14), cos(st.x + iTime * 0.1))) * 2.0;
+
+    float spikyCircle = shapeBorder(st, 0.3, 0.01) * 5.;
+    vec3 color = vec3(st.x, st.y, 1.0);
+    pixel = mix(pixel, hsv2rgb(color), spikyCircle);
+
+    // pixel = randomSpikyCircles(pixel, st);
+
     return pixel;
 }
 
