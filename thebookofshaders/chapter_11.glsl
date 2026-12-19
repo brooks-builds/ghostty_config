@@ -332,7 +332,7 @@ float shape(vec2 st, float radius) {
     f += sin(a * 50.) * gradientNoise(st + iTime * 0.2) * 0.1;
     f += sin(a * 20.) * 0.1 * pow(m, 2.0);
 
-    return 1.0 - smoothstep(f, f + 0.007, r);
+    return 2.1 - smoothstep(f, f + 0.07, r);
 }
 
 float shapeBorder(vec2 st, float radius, float width) {
@@ -341,8 +341,9 @@ float shapeBorder(vec2 st, float radius, float width) {
 
 vec3 modulateShapeCircle(vec3 pixel, vec2 fragCoord) {
     vec2 st = normalizeFullCoord(fragCoord);
+    float spiky
 
-    pixel = mix(pixel, white, shapeBorder(st, 0.8, 0.02));
+    pixel = mix(pixel, white, shapeBorder(st, .8, 0.02) * 3.);
     return pixel;
 }
 
