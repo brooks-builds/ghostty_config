@@ -134,7 +134,7 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
         for(int x = -1; x <= 1; x++) {
             vec2 neighborIndex = vec2(float(x), float(y));
             vec2 neighborPoint = rand2(ist + neighborIndex);
-            // neighborPoint = (cos(neighborPoint * TWO_PI + iTime) * 0.5 + 0.5);
+            neighborPoint = (cos(neighborPoint * TWO_PI + iTime) * 0.5 + 0.5);
             float dist = length(neighborIndex + neighborPoint - fst);
             minDistance = min(minDistance, dist);
         }
