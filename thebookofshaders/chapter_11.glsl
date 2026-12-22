@@ -1,6 +1,79 @@
 #define PI 3.14159265359
 #define TWO_PI 6.28318530718
 
+vec2 mod289(vec2 x) {return x - floor(x * (1.0 / 289.0)) * 289.0;}
+vec3 mod289(vec3 x) {return x - floor(x * (1.0 / 289.0)) * 289.0;}
+vec3 permute(vec3 x) {return mod289(((x * 34.) + 1.) * x);}
+
+//
+// Description : GLSL 2D simplex noise function
+//      Author : Ian McEwan, Ashima Arts
+//  Maintainer : ijm
+//     Lastmod : 20110822 (ijm)
+//     License :
+//  Copyright (C) 2011 Ashima Arts. All rights reserved.
+//  Distributed under the MIT License. See LICENSE file.
+//  https://github.com/ashima/webgl-noise
+//
+float bookSimplexNoise(vec2 v) {
+
+    // Precompute values for skewed triangular grid
+    const vec4 C = vec4(0.211324865405187,
+                        // (3.0-sqrt(3.0))/6.0
+                        0.366025403784439,
+                        // 0.5*(sqrt(3.0)-1.0)
+                        -0.577350269189626,
+                        // -1.0 + 2.0 * C.x
+                        0.024390243902439);
+                        // 1.0 / 41.0
+
+    // First corner (x0)
+    vec2 i  = floor(v + dot(v, C.yy));
+    vec2 x0 = v - i + dot(i, C.xx);
+
+    // Other two corners (x1, x2)
+    vec2 i1 = vec2(0.0);
+    i1 = (x0.x > x0.y)? vec2(1.0, 0.0):vec2(0.0, 1.0);
+    vec2 x1 = x0.xy + C.xx - i1;
+    vec2 x2 = x0.xy + C.zz;
+
+    // Do some permutations to avoid
+    // truncation effects in permutation
+    i = mod289(i);
+    vec3 p = permute(
+            permute( i.y + vec3(0.0, i1.y, 1.0))
+                + i.x + vec3(0.0, i1.x, 1.0 ));
+
+    vec3 m = max(0.5 - vec3(
+                        dot(x0,x0),
+                        dot(x1,x1),
+                        dot(x2,x2)
+                        ), 0.0);
+
+    m = m*m ;
+    m = m*m ;
+
+    // Gradients:
+    //  41 pts uniformly over a line, mapped onto a diamond
+    //  The ring size 17*17 = 289 is close to a multiple
+    //      of 41 (41*7 = 287)
+
+    vec3 x = 2.0 * fract(p * C.www) - 1.0;
+    vec3 h = abs(x) - 0.5;
+    vec3 ox = floor(x + 0.5);
+    vec3 a0 = x - ox;
+
+    // Normalise gradients implicitly by scaling m
+    // Approximation of: m *= inversesqrt(a0*a0 + h*h);
+    m *= 1.79284291400159 - 0.85373472095314 * (a0*a0+h*h);
+
+    // Compute final noise value at P
+    vec3 g = vec3(0.0);
+    g.x  = a0.x  * x0.x  + h.x  * x0.y;
+    g.yz = a0.yz * vec2(x1.x,x2.x) + h.yz * vec2(x1.y,x2.y);
+    return 130.0 * dot(m, g);
+}
+
 vec2 rand2(vec2 st) {
     st.x = dot(st, vec2(127.1, 311.7));
     st.y = dot(st, vec2(269.5, 183.3));
@@ -11,6 +84,14 @@ vec2 rand2(vec2 st) {
 // Use this as better than smoothstep if we're working with normalized x
 vec2 cubicHermineCurve(vec2 x) {
     return x * x * (3.0 - 2.0 * x);
+}
+
+float cubicHermineCurve(float x) {
+    return 3. * pow(x, 2.) - 2. * pow(x, 3.);
+}
+
+float quinticInterpolationCurve(float x) {
+    return 6. * pow(x, 5.) - 15. * pow(x, 4.) + 10. * pow(x, 3.);
 }
 
 float gradientNoise(vec2 st) {
@@ -370,6 +451,160 @@ vec3 modulateShapeCircle(vec3 pixel, vec2 fragCoord) {
     return pixel;
 }
 
+vec3 improvedNoiseSection(vec3 pixel, vec2 fragCoord) {
+    vec2 st = normalizeFullCoord(fragCoord);
+    st *= 5.;
+
+    float y = cubicHermineCurve(st.x);
+    float y2 = quinticInterpolationCurve(st.x);
+    pixel = mix(pixel, white, plot(st, y, vec2(0.1)));
+    pixel = mix(pixel, red, plot(st, y2, vec2(0.1)));
+
+    return pixel;
+}
+
+vec2 skew(vec2 st) {
+    vec2 r = vec2(0.0);
+    r.x = 1.1547 * st.x;
+    r.y = r.x * 0.5 + st.y;
+
+    return r;
+}
+
+vec3 simplexGrid(vec2 st) {
+    vec3 xyz = vec3(0.0);
+    vec2 p = fract(skew(st));
+
+    if (p.x > p.y) {
+        xyz.xy = 1.0 - vec2(p.x, p.y - p.x);
+        xyz.z = p.y;
+    } else {
+        xyz.xy = 1.0 - vec2(p.x - p.y, p.y);
+        xyz.z = p.x;
+    }
+
+    return fract(xyz);
+}
+
+float simplexNoise(vec2 st) {
+    const vec4 C = vec4 (
+            0.211324865405187,
+            0.366025403784439,
+            -0.577350269189626,
+            0.024390243902439
+        );
+
+    vec2 i = floor(st + dot(st, C.yy));
+    vec2 x0 = st - i + dot(i, C.xx);
+
+    vec2 i1 = vec2(0.0);
+    i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    vec2 x1 = x0.xy + C.xx - i1;
+    vec2 x2 = x0.xy + C.zz;
+
+    i = mod289(i);
+    vec3 p = permute(
+                permute(i.y + vec3(0.0, i1.y, 1.0))
+                + i.x + vec3(0.0, i1.x, 1.0)
+        );
+    vec3 m = max(0.5 - vec3(
+                        dot(x0, x0),
+                        dot(x1, x1),
+                        dot(x2, x2)
+        ), 0.0);
+    m = m * m;
+    m = m * m;
+
+    vec3 x = 2.0 * fract(p * C.www) - 1.0;
+    vec3 h = abs(x) - 0.5;
+    vec3 ox = floor(x + 0.5);
+    vec3 a0 = x - ox;
+
+    m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+
+    vec3 g = vec3(0.0);
+    g.x = a0.x * x0.x + h.x * x0.y;
+    g.yz = a0.yx * vec2(x1.x, x2.x) + h.yz * vec2(x1.y, x2.y);
+
+    return 130. * dot(m, g);
+}
+
+vec3 simplexNoiseSection(vec3 pixel, vec2 fragCoord) {
+    vec2 st = normalizeCoord(fragCoord);
+    st.x *= iResolution.x / iResolution.y;
+    vec3 color = pixel;
+    st *= 10.;
+
+    // vec2 f = fract(st);
+    // vec2 skewed = skew(st);
+    // color.rg = f.xy;
+    // color.rg = fract(skewed).xy;
+    // color = simplexGrid(st);
+    float noise = bookSimplexNoise(st); // couldn't get my noise to work, book noise does work though
+    color = vec3(noise * 0.5 + 0.5);
+
+    return color;
+}
+
+vec3 simplexNoiseSectionChallenge1(vec3 pixel, vec2 fragCoord) {
+    vec2 st = normalizeCoord(fragCoord);
+    vec3 color = pixel;
+    st *= 5.;
+    st.y -= 2.;
+
+    vec2 fPos = fract(st);
+    vec2 animate = vec2(
+            sin(st.x + iTime * 0.2) * 0.5 + 1.0 + bookSimplexNoise(st),
+            atan(bookSimplexNoise(st) + iTime, st.x * 0.5 + iTime * 0.2) * 0.3 + 1.0
+        );
+    float red = bookSimplexNoise(animate); // couldn't get my noise to work, book noise does work though
+    float green = bookSimplexNoise(animate * 2.0);
+    float blue = bookGradientNoise(animate * 0.5);
+    // pixel = mix(pixel, red, plot(st, vec3(red, green, blue), vec2(0.1, 3.1)));
+    pixel = vec3(red, green, blue);
+
+    return pixel;
+}
+
+vec3 simplexNoiseSectionChallenge2(vec3 pixel, vec2 fragCoord) {
+    vec2 st = normalizeCoord(fragCoord);
+    st *= 3.0;
+    st -= 1.;
+    vec2 pos = st + iTime * 0.2;
+    float random1 = bookSimplexNoise(st) * 0.5;
+    float random2 = bookSimplexNoise(st);
+    float animation1 = cos(random1 * PI + iTime) + sin(random2 * PI + iTime);
+    float animation2 = sin(random2 + iTime * 0.5) * 0.4 + 0.5 + cos(st.y * TWO_PI + iTime);
+    pixel = mix(pixel, green, plot(st, animation1 + animation2, vec2(1.2, 0.03)));
+    // pixel = mix(pixel, red, plot(st, animation2, vec2(0.03)));
+    // pixel = mix(pixel, green, plot(st, animation1 + animation2, vec2(0.05)));
+
+    // pixel = vec3(animation1, animation2, 0.);
+
+
+    return pixel;
+}
+
+vec3 simplexNoiseSectionChallenge3(vec3 pixel, vec2 fragCoord) {
+    vec2 st = normalizeFullCoord(fragCoord);
+    // st.x *= iResolution.x / iResolution.y;
+
+    float time = iTime;
+    vec2 posWithTime = st * time;
+    st /= 5.;
+    float shape = 0.0;
+    vec2 position = vec2(0.0);
+    int sides = 30;
+    float size = 0.1;
+    float smoothness = 0.001;
+    shape += insideShape(position, sides, st, 0.1, smoothness);
+    shape += bookSimplexNoise(posWithTime * 0.00029);
+    shape = mix(0., .9, step(0.999, shape));
+    pixel = vec3(shape);
+
+    
+    return pixel;
+}
 
 void mainImage(out vec4 fractColor, vec2 fractCoord) {
     vec3 pixel = black;
@@ -379,6 +614,12 @@ void mainImage(out vec4 fractColor, vec2 fractCoord) {
     // pixel = cowSpots(pixel, fractCoord);
     // pixel = swirls(pixel, fractCoord);
     // pixel = colorSwirls(pixel, fractCoord);
-    pixel = modulateShapeCircle(pixel, fractCoord);
+    // pixel = modulateShapeCircle(pixel, fractCoord);
+    // pixel = improvedNoiseSection(pixel, fractCoord);
+    // pixel = simplexNoiseSection(pixel, fractCoord);
+    // pixel = simplexNoiseSectionChallenge1(pixel, fractCoord);
+    // pixel = simplexNoiseSectionChallenge2(pixel, fractCoord);
+    pixel = simplexNoiseSectionChallenge3(pixel, fractCoord);
+
     apply(fractColor, pixel, fractCoord);
 }
