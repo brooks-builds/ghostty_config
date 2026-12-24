@@ -1,4 +1,6 @@
-// Colors
+// constants
+#define PI 3.14159265359
+#define TWO_PI 6.28318530718
 const vec3 black = vec3(0.);
 const vec3 purple = vec3(0.5, 0.2, 0.7);
 const vec3 red = vec3(0.9, 0.2, 0.5);
@@ -25,6 +27,15 @@ vec2 normalizeFullCoord(vec2 fragCoord) {
     st = st * 2.0 - 1.0;
     st.x -= 0.5;
     return st;
+}
+
+// random functions
+vec2 rand2(vec2 st) {
+    return fract(sin(vec2(dot(st, vec2(127.1,311.7)), dot(st, vec2(269.5,183.3)))) * 43758.5453);
+}
+
+float rand2d(vec2 st) {
+    return fract(sin(dot(st, vec2(12.9898, 78.233))) * 43758.5453123);
 }
 
 // noise functions
@@ -105,6 +116,10 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     vec3 pixel = black;
     vec2 st = normalizeCoord(fragCoord);
     // st.x *= iResolution.x / iResolution.y;
+    float scale = 1.;
+    st *= scale;
+    ist = floor(st);
+    fst = fract(st);
     vec2 cursor = normalizeCoord(iCurrentCursor.xy);
 
     apply(fragColor, pixel, fragCoord); 
