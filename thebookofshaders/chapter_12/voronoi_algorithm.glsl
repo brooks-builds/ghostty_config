@@ -203,8 +203,8 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     pixel = mix(red, pixel, smoothstep(0.0, borderSize, minDeltaDistance));
     pixel += red * (1. - smoothstep(0., borderSize / 12., minDeltaDistance));
     // pixel += 1. - step(0.02, minDistance);
-    pixel.r += step(0.99, fst.x) - step(fst.x, 0.01);
-    pixel.r += step(0.99, fst.y) - step(fst.y, 0.01);
+    // pixel.r += step(0.99, fst.x) - step(fst.x, 0.01);
+    // pixel.r += step(0.99, fst.y) - step(fst.y, 0.01);
 
 
     apply(fragColor, pixel, fragCoord); 
