@@ -151,7 +151,7 @@ void mainImage1(out vec4 fragColor, vec2 fragCoord) {
 void mainImage(out vec4 fragColor, vec2 fragCoord) {
     vec3 pixel = black;
     vec2 st = normalizeCoord(fragCoord);
-    float scale = 8.;
+    float scale = 80.;
     st *= scale;
     vec2 ist = floor(st);
     vec2 fst = fract(st);
