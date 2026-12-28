@@ -15,7 +15,7 @@ void apply(out vec4 fragColor, inout vec3 pixel, vec2 fragCoord) {
 }
 
 vec2 normalizeCoord(vec2 fragCoord) {
-    vec2 st = fragCoord.xy / iResolution.xy;
+    vec2 st = fragCoord.xy / iResolution.yy;
     st.y = abs(1.0 - st.y);
 
     return st;
@@ -23,13 +23,20 @@ vec2 normalizeCoord(vec2 fragCoord) {
 
 vec2 normalizeFullCoord(vec2 fragCoord) {
     vec2 st = normalizeCoord(fragCoord);
-    st.x *= iResolution.x / iResolution.y;
     st = st * 2.0 - 1.0;
     st.x -= 0.5;
     return st;
 }
 
+float cubicHermineCurve(float x) {
+    return 3. * pow(x, 2.) - 2. * pow(x, 3.);
+}
+
 // random functions
+float rand(float x) {
+    return abs(fract(sin(x) * 100000.0));
+}
+
 vec2 rand2(vec2 st) {
     return fract(sin(vec2(dot(st, vec2(127.1,311.7)), dot(st, vec2(269.5,183.3)))) * 43758.5453);
 }
@@ -111,6 +118,43 @@ float simplexNoise(vec2 v) {
     return 130.0 * dot(m, g);
 }
 
+float noise(float x) {
+    float i = floor(x);
+    float f = fract(x);
+    return mix(rand(i), rand(i + 1.), pow(f, 2.0) * (3.0 - 2.0 * f));
+}
+
+// Based on Morgan McGuire @morgan3d
+// https://www.shadertoy.com/view/4dS3Wd
+float noise (in vec2 st) {
+    vec2 i = floor(st);
+    vec2 f = fract(st);
+
+    // Four corners in 2D of a tile
+    float a = random(i);
+    float b = random(i + vec2(1.0, 0.0));
+    float c = random(i + vec2(0.0, 1.0));
+    float d = random(i + vec2(1.0, 1.0));
+
+    vec2 u = f * f * (3.0 - 2.0 * f);
+
+    return mix(a, b, u.x) +
+            (c - a)* u.y * (1.0 - u.x) +
+            (d - b) * u.x * u.y;
+}
+
+// plot function
+float plot(float y, float pct) {
+    float smoothness = 0.01;
+    return smoothstep(pct - smoothness, pct, y)
+        - smoothstep(pct, pct + smoothness, y);
+}
+
+float grid_lines(vec2 st, float width) {
+    return step(-width, st.y) - step(width, st.y) +
+           step(-width, st.x) - step(width, st.x);
+}
+
 // main code
 void mainImage(out vec4 fragColor, vec2 fragCoord) {
     vec3 pixel = black;
@@ -118,9 +162,10 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     // st.x *= iResolution.x / iResolution.y;
     float scale = 1.;
     st *= scale;
-    ist = floor(st);
-    fst = fract(st);
+    vec2 ist = floor(st);
+    vec2 fst = fract(st);
     vec2 cursor = normalizeCoord(iCurrentCursor.xy);
+    float time = iTime;
 
     apply(fragColor, pixel, fragCoord); 
 }
