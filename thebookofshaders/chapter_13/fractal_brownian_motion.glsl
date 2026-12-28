@@ -228,7 +228,7 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     st *= scale;
     vec2 ist = floor(st);
     vec2 fst = fract(st);
-    float time = iTime * 0.02;
+    float time = exp(sin(st.x * TWO_PI + iTime) + cos(atan(st.y, st.x)+ iTime) ) * 0.1;
 
     st.x -= 0.75;
     st.y -= 0.5;
