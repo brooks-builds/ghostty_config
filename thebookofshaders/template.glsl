@@ -124,17 +124,18 @@ float noise(float x) {
     return mix(rand(i), rand(i + 1.), pow(f, 2.0) * (3.0 - 2.0 * f));
 }
 
+// 
 // Based on Morgan McGuire @morgan3d
 // https://www.shadertoy.com/view/4dS3Wd
-float noise (in vec2 st) {
+float noise2d (in vec2 st) {
     vec2 i = floor(st);
     vec2 f = fract(st);
 
     // Four corners in 2D of a tile
-    float a = random(i);
-    float b = random(i + vec2(1.0, 0.0));
-    float c = random(i + vec2(0.0, 1.0));
-    float d = random(i + vec2(1.0, 1.0));
+    float a = rand2d(i);
+    float b = rand2d(i + vec2(1.0, 0.0));
+    float c = rand2d(i + vec2(0.0, 1.0));
+    float d = rand2d(i + vec2(1.0, 1.0));
 
     vec2 u = f * f * (3.0 - 2.0 * f);
 
@@ -153,6 +154,70 @@ float plot(float y, float pct) {
 float grid_lines(vec2 st, float width) {
     return step(-width, st.y) - step(width, st.y) +
            step(-width, st.x) - step(width, st.x);
+}
+
+// fractal brownian motion
+float fbm(vec2 st) {
+    const int octaves = 6;
+    float value = 0.0;
+    float amplitude = 0.5;
+    float lacunarity = 2.;
+    float gain = 0.5;
+
+    for(int i = 0; i < octaves; i++) {
+        value += amplitude * noise2d(st); // normal
+        st *= lacunarity;
+        amplitude *= gain;
+    }
+
+    return value;
+}
+
+float fbmWithTurbulence(vec2 st) {
+    const int octaves = 6;
+    float value = 0.0;
+    float amplitude = 0.5;
+    float lacunarity = 2.;
+    float gain = 0.5;
+
+    for(int i = 0; i < octaves; i++) {
+        value += amplitude * abs(simplexNoise(st));
+        st *= lacunarity;
+        amplitude *= gain;
+    }
+
+    return value;
+}
+
+float ridge(float n, float offset) {
+    n = abs(n);
+    n = offset - n;
+    n = pow(n, 2.);
+
+    return n;
+}
+
+float fbmWithRidges(vec2 st) {
+    const int octaves = 6;
+    float value = 0.0;
+    float amplitude = 0.5;
+    float lacunarity = 4.;
+    float gain = 0.5;
+    float offset = 0.9;
+    float frequency = 1.;
+    float previousOctave = 1.0;
+
+    for(int i = 0; i < octaves; i++) {
+        float noise = simplexNoise(st * frequency);
+        float octave = ridge(noise, offset);
+        value += octave * amplitude;
+        value += octave * amplitude * previousOctave;
+        previousOctave = octave;
+        frequency *= lacunarity;
+        amplitude *= gain;
+    }
+
+    return value;
 }
 
 // main code
