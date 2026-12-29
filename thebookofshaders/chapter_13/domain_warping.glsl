@@ -219,6 +219,24 @@ float fbmWithRidges(vec2 st) {
 
     return value;
 }
+ 
+// color functions
+vec3 rgb2hsv(vec3 color) {
+    vec4 k = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+    vec4 p = mix(vec4(color.bg, k.wz), vec4(color.gb, k.xy), step(color.b, color.g));
+    vec4 q = mix(vec4(p.xyw, color.r), vec4(color.r, p.yzx), step(p.x, color.r));
+    float d = q.x - min(q.w, q.y);
+    float e = 1.0e-10;
+
+    return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+}
+
+vec3 hsv2rgb(vec3 color) {
+    vec3 rgb = clamp(abs(mod(color.x * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+    rgb = rgb * rgb * (3.0 - 2.0 * rgb);
+
+    return color.z * mix(vec3(1.0), rgb, color.y);
+}
 
 // main code
 void mainImage(out vec4 fragColor, vec2 fragCoord) {
@@ -236,14 +254,17 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     vec2 r = vec2(0.0);
     q.x = fbm(st);
     q.y = fbm(st + 1.0);
-    r.x = fbm(st + q + vec2(1.7, 9.2) + time * 0.15);
+    r.x = fbm(st + q + fbm(vec2(st * 2.)) + time * 0.15);
     r.y = fbm(st + q + vec2(8.3, 2.8) + time * 0.126);
     float f = fbm(st + r);
 
-    pixel = mix(vec3(0.1, 0.6, 0.6), vec3(0.7, 0.7, 0.4), clamp(pow(f, 2.) * 4., 0.0, 1.));
-    pixel = mix(pixel, vec3(0.0, 0.0, 0.1), clamp(length(q), 0.0, 1.));
-    pixel = mix(pixel, vec3(0.7, 1.0, 1.0), clamp(length(r.x), 0.0, 1.));
-    pixel = (pow(f, 3.0) + pow(f, 2.) * 0.6 + f * 0.5) * pixel;
+    float f2 = fbm(st + fbm(st + fbm(st)));
+
+    float hue = f2;
+    float saturation = 1.;
+    float brightness = 0.5;
+
+    pixel += f;
 
     apply(fragColor, pixel, fragCoord); 
 }
