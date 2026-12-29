@@ -252,10 +252,14 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
 
     vec2 q = vec2(0.0);
     vec2 r = vec2(0.0);
+    vec2 meow = vec2(0.);
     q.x = fbm(st);
     q.y = fbm(st + 1.0);
     r.x = fbm(st + q + fbm(vec2(st * 2.)) + time * 0.15);
     r.y = fbm(st + q + vec2(8.3, 2.8) + time * 0.126);
+    meow.x = fbm(st + r + fbm(vec2(st / 2.)) + time * 0.152);
+    meow.y = fbm(st + r + fbm(vec2(st * 2.)) + time * 0.1334);
+
     float f = fbm(st + r);
 
     float f2 = fbm(st + fbm(st + fbm(st)));
@@ -264,7 +268,9 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     float saturation = 1.;
     float brightness = 0.5;
 
-    pixel += f;
+    pixel.b += fbm(st) + fbm(meow);
+    pixel.r += f;
+    pixel.g += fbm(st + meow);
 
     apply(fragColor, pixel, fragCoord); 
 }
