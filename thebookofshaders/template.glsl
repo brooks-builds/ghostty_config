@@ -6,6 +6,16 @@ const vec3 purple = vec3(0.5, 0.2, 0.7);
 const vec3 red = vec3(0.9, 0.2, 0.5);
 
 // helper functions
+vec3 keepOriginal(vec3 pixel, vec2 fragCoord) {
+    vec3 originalColor = texture(iChannel0, fragCoord.xy / iResolution.xy).rgb;
+    float threshold = 0.2;
+    float smoothness = 0.2;
+    float howSimilar = smoothstep(threshold - smoothness, threshold + smoothness, length(originalColor));
+    pixel = mix(pixel, originalColor, howSimilar);
+
+    return pixel;
+}
+
 void apply(out vec4 fragColor, inout vec3 pixel, vec2 fragCoord) {
     vec3 originalColor = texture(iChannel0, fragCoord.xy / iResolution.xy).rgb;
     float threshold = 0.2;

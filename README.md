@@ -12,7 +12,7 @@ Todo for shaders
   - [x] Foggy background
   - [x] Power Mode
 - [ ] Challenge
-  - [ ] Hide everything
+  - [x] Hide everything
   - [ ] Fade while I'm not typing
   - [ ] Tunnel vision
   - [ ] Inverted tunnel vision
