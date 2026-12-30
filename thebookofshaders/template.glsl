@@ -238,6 +238,15 @@ vec3 hsv2rgb(vec3 color) {
 
     return color.z * mix(vec3(1.0), rgb, color.y);
 }
+   
+// shapes
+float circle(vec2 st, vec2 location, float radius, float smoothness) {
+    vec2 translation = st - location;
+    float distance = length(translation);
+    float outside = smoothstep(radius - smoothness, radius + smoothness, distance);
+    float inside = 1.0 - outside;
+    return inside;
+}
 
 // main code
 void mainImage(out vec4 fragColor, vec2 fragCoord) {

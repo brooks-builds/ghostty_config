@@ -271,6 +271,7 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     pixel.b += fbm(st) + fbm(meow);
     pixel.r += f;
     pixel.g += fbm(st + meow);
+    pixel *= 0.3;
 
     apply(fragColor, pixel, fragCoord); 
 }

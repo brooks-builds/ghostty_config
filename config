@@ -5,9 +5,8 @@ keybind = shift+enter=text:\n
 font-family = Ioskeley Mono
 font-size = 
 custom-shader-animation = always
-custom-shader = shaders/cursor_warp.glsl
-custom-shader = shaders/sonic_boom_cursor.glsl
-# custom-shader = exploring_shaders/following_tutorial.glsl
-# custom-shader = exploring_shaders/test.glsl
-custom-shader = ./thebookofshaders/chapter_13/domain_warping.glsl
+# custom-shader = ./thebookofshaders/chapter_13/domain_warping.glsl
+# custom-shader = ~/code/other/ghostty-lantern-cursor/lantern-cursor.glsl
+# custom-shader = ./bb_shaders/pm.glsl
+custom-shader = ./bb_shaders/pm.glsl
 background = black
