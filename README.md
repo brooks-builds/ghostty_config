@@ -13,7 +13,7 @@ Todo for shaders
   - [x] Power Mode
 - [ ] Challenge
   - [x] Hide everything
-  - [ ] Fade while I'm not typing
+  - [x] Fade while I'm not typing
   - [ ] Tunnel vision
   - [ ] Inverted tunnel vision
   
