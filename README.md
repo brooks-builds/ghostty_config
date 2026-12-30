@@ -1,0 +1,19 @@
+# Ghostty config
+
+## BB_Shaders
+
+### Power Mode
+
+Displays an explosion of colorful pixels on the cursor every time the cursor moves.
+
+Todo for shaders
+
+- [ ] Nice
+  - [x] Foggy background
+  - [x] Power Mode
+- [ ] Challenge
+  - [ ] Hide everything
+  - [ ] Fade while I'm not typing
+  - [ ] Tunnel vision
+  - [ ] Inverted tunnel vision
+  
