@@ -14,6 +14,6 @@ Todo for shaders
 - [ ] Challenge
   - [x] Hide everything
   - [x] Fade while I'm not typing
-  - [ ] Tunnel vision
-  - [ ] Inverted tunnel vision
+  - [x] flashlight
+  - [ ] searchlight (same as flashlight, but it's moving around the screen *randomly*)
   
