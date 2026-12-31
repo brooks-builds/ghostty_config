@@ -3,12 +3,12 @@ keybind = alt+left=unbind
 keybind = alt+right=unbind
 keybind = shift+enter=text:\n
 font-family = Ioskeley Mono
-font-size = 
 custom-shader-animation = always
 # custom-shader = ./bb_shaders/blind.glsl
 # custom-shader = ./bb_shaders/type_to_see.glsl
 # custom-shader = ./bb_shaders/foggy.glsl
 # custom-shader = ./bb_shaders/flashlight.glsl
 # custom-shader = ./bb_shaders/searchlight.glsl
+# custom-shader = ./bb_shaders/inkspill.glsl
 # custom-shader = ./bb_shaders/pm.glsl
 background = black

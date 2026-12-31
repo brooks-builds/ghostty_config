@@ -16,5 +16,6 @@ Todo for shaders
   - [x] Fade while I'm not typing
   - [x] flashlight
   - [x] searchlight (same as flashlight, but it's moving around the screen *randomly*)
+  - [x] inkspill (blobs of black cover the screen like a lavalamp)
   - [ ] metaballs (https://www.youtube.com/watch?v=ccYLb7cLB1I)
   
