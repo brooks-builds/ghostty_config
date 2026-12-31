@@ -15,5 +15,6 @@ Todo for shaders
   - [x] Hide everything
   - [x] Fade while I'm not typing
   - [x] flashlight
-  - [ ] searchlight (same as flashlight, but it's moving around the screen *randomly*)
+  - [x] searchlight (same as flashlight, but it's moving around the screen *randomly*)
+  - [ ] metaballs (https://www.youtube.com/watch?v=ccYLb7cLB1I)
   
