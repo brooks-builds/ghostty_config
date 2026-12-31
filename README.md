@@ -17,5 +17,6 @@ Todo for shaders
   - [x] flashlight
   - [x] searchlight (same as flashlight, but it's moving around the screen *randomly*)
   - [x] inkspill (blobs of black cover the screen like a lavalamp)
-  - [ ] metaballs (https://www.youtube.com/watch?v=ccYLb7cLB1I)
+  - [x] metaballs (https://www.youtube.com/watch?v=ccYLb7cLB1I)
+  - [x] greyscale
   
