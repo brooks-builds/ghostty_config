@@ -270,9 +270,12 @@ void mainImage(out vec4 fragColor, vec2 fragCoord) {
     vec2 cursor = normalizeCoord(iCurrentCursor.xy);
     float time = iTime - iTimeCursorChange;
 
-    pixel = keepOriginal(pixel, fragCoord);
-    pixel = rgb2hsv(pixel);
-    pixel[2] = pixel[2] - smoothstep(0.0, 5.0, time);
+    float delay = 2.0;
+    float fadeTime = 5.0;
+    pixel = rgb2hsv(keepOriginal(pixel, fragCoord));
+    if(time > delay) {
+        pixel[2] = pixel[2] - smoothstep(0.0, fadeTime, time - delay);
+    }
 
     fragColor = vec4(hsv2rgb(pixel), 1.0);
 }
