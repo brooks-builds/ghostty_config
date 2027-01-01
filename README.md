@@ -1,5 +1,15 @@
 # Ghostty config
 
+## Questions
+
+- [x] Can we programatically refresh ghostty without quitting it?
+  Yes, we can reload the config with the script at [reload ghostty config script](./reload_ghostty_config.zsh)
+- [ ] Can we turn on a shader programatically
+
+Send a `kill -USR2` to the ghostty process works
+
+Maybe use an applescript? (https://ghostty.org/docs/features/applescript)
+
 ## BB_Shaders
 
 ### Power Mode
